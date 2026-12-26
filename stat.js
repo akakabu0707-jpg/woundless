@@ -1,14 +1,19 @@
 /* 遊んだ記録。旅をまたいで数え続ける。保存は 'karakuri-st'、旅の保存と同時に書く
    s=合計 b=いちばん [数, 何で/誰に] w=武器ごと [使った,与えた傷,一撃,得た,登りきった] r=遺物ごと [得た,登りきった]
    e=敵ごと [会った,倒した,敗れた,受けた傷,受けた一撃] R=終わった旅 c=いまの旅 h=覚えた操作の回数 */
-import{IT,EN,alive,FL}from'./engine.js';
+import{IT,EN,alive,FL}from'./engine.js';import{K,top,worth}from'./keys.js';
 export const SK='karakuri-st';let D=null,dt0=0,dirty=0;
-const nw=()=>({v:1,s:{},b:{},w:{},r:{},e:{},R:[],c:null,h:{},ky:[],ku:0}),day=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate();};
+const nw=()=>({v:1,s:{},b:{},w:{},r:{},e:{},R:[],c:null,h:{},ky:[],ku:0,jg:0,hb:0,kc:[0,0,0,0]}),day=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate();};
 export function load(){D=null;try{const j=JSON.parse(localStorage.getItem(SK));if(j&&j.v===1)D={...nw(),...j};}catch{}
   // この仕組みが無かった頃の旅は、回数と登りきった数だけ残っている
-  if(!D){D=nw();try{const r=JSON.parse(localStorage.getItem('karakuri-rec'));if(r){D.s.run=Math.max(r.n||0,r.w||0);D.s.win=r.w||0;D.s.lose=Math.max(0,(r.n||0)-(r.w||0));}}catch{}}return D;}
+  if(!D){D=nw();try{const r=JSON.parse(localStorage.getItem('karakuri-rec'));if(r){D.s.run=Math.max(r.n||0,r.w||0);D.s.win=r.w||0;D.s.lose=Math.max(0,(r.n||0)-(r.w||0));}}catch{}}
+  // 鍵の数え方が無かった頃の分
+  if(D.ky.length&&!D.kc.some(x=>x))for(const q of D.ky){D.kc[q.f.length-1]++;q.f.forEach(fx);}return D;}
+const fx=x=>{if(top(x))D.s.ktp=(D.s.ktp||0)+1;if(K[x[0]].c===3)D.s.krr=(D.s.krr||0)+1;};
 // 巻き鍵。手に入れた順に並ぶ。u=まだ受け取る所を見ていない
-export const addKey=q=>{get();const m=Math.max(0,...D.ky.map(x=>x.t));q.t=Math.max(q.t,m+1);q.u=1;D.ky.push(q);add('key');put();return q;},seen=q=>{delete q.u;put();};
+export const addKey=q=>{get();const m=Math.max(0,...D.ky.map(x=>x.t));q.t=Math.max(q.t,m+1);q.u=1;D.ky.push(q);add('key');D.kc[q.f.length-1]++;q.f.forEach(fx);put();return q;},seen=q=>{delete q.u;put();};
+// 地金。溶かす・払う・歯を替える
+export const gold=n=>{get().jg+=n;if(n>0)add('jg',n);put();},melt=q=>{const n=worth(q);D.ky=D.ky.filter(x=>x!==q);add('kme');gold(n);return n;},pay=n=>{D.jg-=n;put();},refit=(q,i,x)=>{q.f[i]=x;add('kfx');fx(x);put();},made=(q,hit)=>{add('kmk');if(hit!=null)D.hb=hit?0:D.hb+1;return addKey(q);};
 export const get=()=>D||load(),put=()=>{if(!D)return;dirty=0;try{localStorage.setItem(SK,JSON.stringify(D));}catch{}};
 const add=(k,n=1)=>{if(n)D.s[k]=(D.s[k]||0)+n;},best=(k,n,x)=>{if(n>0&&n>(D.b[k]?.[0]||0)){D.b[k]=x==null?[n]:[n,x];if(D.c)D.c.nw[k]=1;}},low=(k,n)=>{if(n>0&&(!D.b[k]||n<D.b[k][0])){D.b[k]=[n];if(D.c)D.c.nw[k]=1;}},at=(o,k,i,n=1,L=5)=>{const a=o[k]??=Array(L).fill(0);a[i]+=n;},mx=(o,k,i,n)=>{const a=o[k]??=Array(5).fill(0);if(n>a[i])a[i]=n;};
 // 覚えた操作。二度できたら、もう説明しない
@@ -17,7 +22,7 @@ const snap=G=>({au:G.au,hp:G.hp,mhp:G.mhp,bag:Object.fromEntries(G.bag.map(i=>[i
 export function begin(G){get();/* 一歩も登らずにやめた旅は、無かったことにする */if(D.c){if(D.c.fl||!D.c.last)end(D.c.last,'q');else{add('run',-1);D.c=null;}}add('run');D.c={t:Date.now(),tm:0,dm:0,tk:0,hit:0,td:0,us:0,fl:0,fdm:0,ftk:0,nw:{},...snap(G)};look(G);}
 // 旅の途中で開いた時。前の版で始めた旅は、そこから数える
 export function resume(G){get();if(!D.c){add('run');D.c={t:Date.now(),tm:0,dm:0,tk:0,hit:0,td:G.top||0,us:0,fl:1,part:1,fdm:0,ftk:0,nw:{},...snap(G)};look(G);}}
-const floor=G=>G.sg*FL+G.fr+1,look=G=>{D.c.last={sg:G.sg,fr:G.fr,vw:G.vw,asc:G.asc||0,kl:G.kills,tn:G.turns,bag:G.bag.map(i=>i.k+(i.lv?'+':'')),re:G.re.slice(),kq:G.kq?.t};};
+const floor=G=>G.sg*FL+G.fr+1,look=G=>{D.c.last={sg:G.sg,fr:G.fr,vw:G.vw,asc:G.asc||0,kl:G.kills,tn:G.turns,bag:G.bag.map(i=>i.k+(i.lv?'+':'')),re:G.re.slice(),kq:G.kq&&{f:G.kq.f,b:G.kq.b}};};
 // 保存のたびに、前との差から拾う: ねじ・武器・遺物・命
 export function diff(G,inF){if(!D||!D.c||!G)return;const c=D.c,a=G.au-c.au;if(a>0)add('au',a);else if(a<0)add(inF?'lost':'pay',-a);best('au',G.au);
   if(!inF){const h=G.hp-c.hp-Math.max(0,G.mhp-c.mhp);if(h>0)add('heal',h);}

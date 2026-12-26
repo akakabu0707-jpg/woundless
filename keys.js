@@ -22,7 +22,22 @@ const CW=[66,27,6.3,.7],GR=.40,
 export const odds=(far,asc)=>{const w=NW[far].slice(),u=(asc-1)/9;w[1]*=1+u*.35;w[2]*=1+u*1.1;w[3]*=1+u*1.8;const s=w.reduce((a,b)=>a+b);return w.map(x=>x/s);};
 const pickW=(L,w,r)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let i=0;i<L.length;i++)if((x-=w[i])<0)return L[i];return L[L.length-1];};
 // far=どこまで登ったか（0 一つ目のボスを倒した 1 二つ目 2 登りきった）
-export function roll(far,asc,r=Math.random){const n=pickW([1,2,3,4],odds(far,asc),r),f=[];while(f.length<n){const c=pickW([0,1,2,3],CW,r),L=Object.keys(K).filter(k=>K[k].c===c&&!f.some(x=>x[0]===k)&&!(k[0]==='x'&&f.some(x=>x[0][0]==='x')));if(!L.length)continue;const k=L[r()*L.length|0],v=K[k].v,g=pickW(v.map((_,i)=>i),v.map((_,i)=>GR**i),r);f.push([k,g]);}return{f,b:r()*3|0,a:asc,t:Date.now()};}
+const free=(f,c)=>Object.keys(K).filter(k=>K[k].c===c&&!f.some(x=>x[0]===k)&&!(k[0]==='x'&&f.some(x=>x[0][0]==='x'))),lv=(v,r)=>pickW(v.map((_,i)=>i),v.map((_,i)=>GR**i),r),
+  one=(f,r,c0)=>{for(;;){const L=free(f,c0??pickW([0,1,2,3],CW,r));if(L.length){const k=L[r()*L.length|0];return[k,lv(K[k].v,r)];}}},
+  make=(n,asc,r,rare)=>{const f=[];if(rare)f.push(one(f,r,3));while(f.length<n)f.push(one(f,r));if(rare&&n>1){const i=r()*n|0;[f[0],f[i]]=[f[i],f[0]];}return{f,b:r()*3|0,a:asc,t:Date.now()};};
+export const roll=(far,asc,r=Math.random)=>make(pickW([1,2,3,4],odds(far,asc),r),asc,r);
+/* 炉。いらない鍵を溶かすと地金に戻り、地金で新しい鍵を造る。歯を一つだけ、別の効果に付け直すことも、強さだけを磨き直すこともできる
+   鍵は CAP 本まで。良い鋳型で PITY 本続けて外れたら、次は必ず当たる */
+export const CAP=6,CO={ka:40,kb:100,sw:30,wh:15},PITY=20;
+const NK={ka:[62,38,0,0],kb:[0,52,37,11]};
+export const rare=q=>q.f.some(x=>K[x[0]].c===3),cast=(k,asc,miss=0,r=Math.random)=>make(pickW([1,2,3,4],NK[k],r),asc,r,k==='kb'&&miss>=PITY-1),
+  worth=q=>[8,20,45,90][q.f.length-1]+q.f.reduce((s,x)=>s+[0,0,12,60][K[x[0]].c],0),
+  // 溶かす前に、もう一度たずねる鍵
+  dear=q=>q.f.length>2||q.f.some(x=>K[x[0]].c>1||top(x)),
+  swapFx=(q,i,r=Math.random)=>{const o=q.f.filter((_,j)=>j!==i);for(;;){const x=one(o,r);if(x[0]!==q.f[i][0])return x;}},
+  whetFx=(q,i,r=Math.random)=>{const[k,g]=q.f[i];for(;;){const n=lv(K[k].v,r);if(n!==g)return[k,n];}},
+  // 深更の旅の終わりに持ち帰る地金
+  income=G=>{const w=G.over==='win',fl=w?27:G.sg*9+G.fr,b=G.sg+(w?G.two?2:1:0);return Math.round((fl*1.8+b*14)*(1+.06*((G.asc||1)-1)));};
 export const eff=q=>q.f.map(([k,g])=>[k,K[k].v[g]]),line=([k,g])=>K[k].t.replace('{v}',K[k].v[g]),top=([k,g])=>K[k].v.length>1&&g===K[k].v.length-1,
   MT=['鉄','真鍮','銀','金'],GN={a:'刃鳴りの',g:'門守の',p:'緑青の',d:'糸引く',l:'脈打つ',m:'旅商いの',e:'巻き急ぐ',x:'禁じられた'};
 const lead=f=>f.slice().sort((a,b)=>K[b[0]].c-K[a[0]].c||b[1]/K[b[0]].v.length-a[1]/K[a[0]].v.length)[0];

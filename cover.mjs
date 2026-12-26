@@ -1,0 +1,13 @@
+// 一回の旅で、何種類を目にするか。何回目で「もう見た」ばかりになるか: node cover.mjs 旅の数 深更 考える量
+import fs from'fs';import*as E from'./engine.js';const[,,n,asc,N]=process.argv,f=`_cv${process.pid}`;
+fs.writeFileSync(f+'e.js',`export*from'./engine.js';import*as O from'./engine.js';const L=globalThis.SEE,q=G=>{for(const z of G.q||[]){if(z.t==='pick')for(const i of z.o)L.w.add(i.k);if(z.t==='relic')for(const k of z.o)L.r.add(k);}};
+export function enter(G,ix){const m=O.enter(G,ix);if(m==='fight'){for(const k of G.cur.en)L.e.add(k);L.f.push(G.cur.en.slice().sort().join('+'));}if(m==='event')L.v.add(G.evk);if(m==='shop'){const s=G.shop;for(const x of s.w)L.w.add(x.i?x.i.k:x.k);for(const x of s.r)L.r.add(x.k||x.r);}q(G);return m;}
+export function afterFight(G,...a){const r=O.afterFight(G,...a);q(G);return r;}export function next(G,...a){const r=O.next(G,...a);q(G);return r;}`);
+fs.writeFileSync(f+'b.js',fs.readFileSync('bot.js','utf8').replace("'./engine.js'",`'./${f}e.js'`).split('\n').filter(l=>!l.startsWith("if(process.argv[1]")&&!l.startsWith('console.log(pol')).join('\n').replace(/E\.newRun\(seed,[^)]*\)/,'E.newRun(seed,'+(+asc)+')'));
+const mk=()=>globalThis.SEE={w:new Set,r:new Set,e:new Set,v:new Set,f:[]};mk();const B=await import('./'+f+'b.js');fs.unlinkSync(f+'e.js');fs.unlinkSync(f+'b.js');
+const T={w:Object.keys(E.IT).filter(k=>E.IT[k].r>0&&E.IT[k].r<9).length,r:Object.keys(E.RE).length,e:Object.keys(E.EN).filter(k=>!E.EN[k].sub).length,v:Object.keys(E.EV).length},R=[];
+for(let i=0;i<+n;i++){const L=globalThis.SEE;for(const k of['w','r','e','v'])L[k].clear();L.f.length=0;B.run(9000+i*31,'自',{acts:0,tn:0,god:1},+N||8);R.push({w:new Set(L.w),r:new Set(L.r),e:new Set(L.e),v:new Set(L.v),f:L.f.slice()});}
+const av=a=>a.reduce((x,y)=>x+y,0)/a.length,nm={w:'武器',r:'遺物',e:'敵',v:'出来事'};
+for(const k of['w','r','e','v']){const one=av(R.map(x=>x[k].size)),again=av(R.slice(1).map((x,i)=>{const p=R[i][k];return[...x[k]].filter(z=>p.has(z)).length/(x[k].size||1);}));const cur=[];for(let s=0;s+30<=R.length;s+=30){const S=new Set;R.slice(s,s+30).forEach((x,j)=>{const n0=S.size;x[k].forEach(z=>S.add(z));(cur[j]??=[]).push([S.size,(S.size-n0)/(x[k].size||1)]);});}
+ const seen=cur.map(a=>av(a.map(z=>z[0]))),neu=cur.map(a=>av(a.map(z=>z[1])));console.log(nm[k],'全部で',T[k],'1回で見る',one.toFixed(1),'前の旅と同じ割合',Math.round(again*100)+'%','見た数 1/3/5/10/20回',[0,2,4,9,19].map(i=>seen[i].toFixed(0)).join(' '),'初めての割合 5/10/20回目',[4,9,19].map(i=>Math.round(neu[i]*100)+'%').join(' '));}
+console.log('戦いの組み合わせ 1回で',av(R.map(x=>new Set(x.f).size)).toFixed(1),'前の旅と同じ組',Math.round(av(R.slice(1).map((x,i)=>{const p=new Set(R[i].f);return x.f.filter(z=>p.has(z)).length/x.f.length;}))*100)+'%','全部で',new Set(R.flatMap(x=>x.f)).size);
