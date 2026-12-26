@@ -28,6 +28,7 @@ python3 web.py         # 遊ぶページ一式 → web/（main ブランチに�
 | `bgm.js` `music/` | どの場面でどの曲を鳴らすかと、できあがった曲 |
 | `logo.js` `logo.py` | 題字。`logo.py` を動かす時だけ、npm の `@fontsource/playfair-display-sc` 6.0.0 の `playfair-display-sc-latin-400-normal.woff2` を `assets/logo.woff2` として置く |
 | `icons.mjs` `icon.mjs` | 一覧の絵と、ホーム画面のアイコン |
+| `stat.js` | 遊んだ記録を数えて残す |
 | `bot.js` `*.mjs` | 自動で遊んで確かめる道具（Playwright と Chrome が要る） |
 
 形を焼く Blender 用のプログラムは、ここには入っていません（`lod.sh` はそれがある時に使う物です）。

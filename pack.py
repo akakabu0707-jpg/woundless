@@ -1,5 +1,5 @@
 import struct,json,glob,os,sys
-SRC=sys.argv[2:] or [f'assets/{p}.lod.bin' for p in ('c1','c2','i1','i2','k','mt','nd','a2','b1','e1','e2','e3','e4','e5','e6','e7','b3','b4','b2','a3','r3','r4','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','mn','pp')];DST=sys.argv[1] if len(sys.argv)>1 else 'assets/all.bin'
+SRC=sys.argv[2:] or [f'assets/{p}.lod.bin' for p in ('c1','c2','i1','i2','k','mt','nd','a2','b1','e1','e2','e3','e4','e5','e6','e7','b3','b4','b2','a3','r3','r4','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','mn','rc','pp')];DST=sys.argv[1] if len(sys.argv)>1 else 'assets/all.bin'
 out={};need=b''; DROP={'cog14','cog18','cog24','cog36','floor','dial','shaft','lift','pawl','cup','sleeve'}   # もう使わない古い広間の部品
 for p in SRC:
     b=open(p,'rb').read(); n=struct.unpack('<I',b[:4])[0]; h=json.loads(b[4:4+n]); d=b[4+n:]
