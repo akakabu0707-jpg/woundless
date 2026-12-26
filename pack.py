@@ -1,5 +1,5 @@
 import struct,json,glob,os,sys
-SRC=sys.argv[2:] or [f'assets/{p}.lod.bin' for p in ('c1','c2','i1','i2','k','mt','nd','a2','b1','e1','e2','e3','e4','e5','e6','e7','e8','e9','e10','b3','b4','b2','a3','r3','r4','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','mn','rc','ky','pp')];DST=sys.argv[1] if len(sys.argv)>1 else 'assets/all.bin'
+SRC=sys.argv[2:] or [f'assets/{p}.lod.bin' for p in ('c1','c2','i1','i2','k','mt','nd','a2','b1','e1','e2','e3','e4','e5','e6','e7','e8','e9','e10','b3','b4','b2','a3','r3','r4','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','mn','rc','ky','pp','w1','w2')];DST=sys.argv[1] if len(sys.argv)>1 else 'assets/all.bin'
 out={};need=b''; DROP={'cog14','cog18','cog24','cog36','floor','dial','shaft','lift','pawl','cup','sleeve'}   # もう使わない古い広間の部品
 for p in SRC:
     b=open(p,'rb').read(); n=struct.unpack('<I',b[:4])[0]; h=json.loads(b[4:4+n]); d=b[4+n:]
@@ -25,7 +25,7 @@ import subprocess,gzip
 def pk(o,d): j=json.dumps(o,separators=(',',':')).encode(); j+=b' '*((-(4+len(j)))%4); return struct.pack('<I',len(j))+j+d
 if len(sys.argv)<2:
     # 敵は一体ずつ固めて別にする（出てきた時にだけほどく）
-    FK=[k for k in json.loads(subprocess.run(['node','-e',"import('./engine.js').then(E=>console.log(JSON.stringify([...Object.keys(E.EN),'tokimori'])))"],capture_output=True,text=True).stdout) if k in out]+[k for k in out if k[1:2]=='_' and k[0] in 'puwymcqjhvg']; K=list(out); pos={}
+    FK=[k for k in json.loads(subprocess.run(['node','-e',"import('./engine.js').then(E=>console.log(JSON.stringify([...Object.keys(E.EN),'tokimori'])))"],capture_output=True,text=True).stdout) if k in out]+[k for k in out if k[1:2]=='_' and k[0] in 'puwymcqjhvg' or k[:1]=='w' and k[2:3]=='_']; K=list(out); pos={}
     ends=sorted(q['o'] for v in out.values() for q in v)+[len(need)]; nx=dict(zip(ends,ends[1:])); hd={}; bl=b''; rest={}; rd=b''
     for k in K:
         o2=[]; d=b''

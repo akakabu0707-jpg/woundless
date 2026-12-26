@@ -1,0 +1,9 @@
+// 全部の着替えを、着替えの画面で一つずつ撮る → /tmp/wa_場所_番号.png
+import{chromium}from'/opt/npm-tools/node_modules/playwright/index.mjs';const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({viewport:{width:393,height:793},hasTouch:true,isMobile:true,deviceScaleFactor:2}),p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,700)));
+await p.addInitScript(()=>{const g={};for(const k of'moon ao key tama kin hone star beak hat hood helm lantern cape ruff mail stole coat2 coat tail belt plate sash'.split(' '))g[k]=1;localStorage.setItem('karakuri-st',JSON.stringify({v:1,s:{run:9},b:{},w:{},r:{},e:{},R:[],c:null,h:{wspin:9},ky:[],wr:{on:{},got:g,nw:[],f:{old:1}}}));});
+await p.goto('http://127.0.0.1:8154/');await p.waitForFunction(()=>window.__t?.S);await p.evaluate(()=>{window.__man=1;});const st=async t=>{for(let x=0;x<t;x+=1/30)await p.evaluate(async()=>{__step(1/30);await new Promise(r=>setTimeout(r,0));});};
+const pick=async id=>{const r=await p.evaluate(id=>{const r=document.querySelector(`.gw[data-id="${id}"]`).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2];},id);await p.mouse.move(...r);await p.mouse.down();await st(.05);await p.mouse.up();};
+await st(1.5);await pick('wr');await st(.2);await p.mouse.move(335,720);await p.mouse.down();await st(.06);await p.mouse.up();await st(1.6);
+for(const[k,n]of[['cog',8],['head',6],['scarf',6],['tail',6]]){if(process.argv[2]&&!process.argv[2].split(',').includes(k))continue;if(k!=='cog')await pick(k);await st(1.2);for(let i=0;i<n;i++){if(i)await pick(k);await st(.7);await p.evaluate(()=>__t.S.render());await p.waitForTimeout(40);await p.screenshot({path:`/tmp/wa_${k}_${i}.png`});}await pick(k);await st(.3);}
+await b.close();
