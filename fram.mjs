@@ -1,0 +1,8 @@
+// 動きの検査: 待ち・溜め・打ち込み・仕草・隙 を並べて見る: node look.mjs fram.mjs 名前,…（/tmp/o.pk を読む） → /tmp/lv.png
+import fs from'fs';import{execSync}from'child_process';const L=process.argv[3].split(','),W=300;execSync('node lod.mjs /tmp/o.bin /tmp/o.lod.bin && python3 pack.py /tmp/o.pk /tmp/o.lod.bin');export const bins=['assets/all.bin','assets/foes.bin','/tmp/o.pk'],size=[W,W,1.3],foes=[L[0]];
+export default async h=>{const F=[];await h.ev(X=>{window.XS=X;},JSON.parse(process.env.X||'{}'));for(const k of L){await h.ev(k=>{S.mood(0);S.vk=1;S.reset([k]);S.shade.visible=false;S.lg.visible=false;S.gc=null;S.gw.visible=false;S.gt.visible=false;S.pins.forEach(q=>q.h.visible=false);S.camO=c=>{const e=S.en[0],x=e.b.root.position.x-.2,z=e.b.root.position.z,H=Math.max(1.5,e.h*e.sc);const t=e.b.root.rotation.y+1.15,d=Math.max(1.9,H)*1.55;c.clearViewOffset();c.position.set(x+Math.sin(t)*d*1.3+.0,H*.55+d*.55,z+Math.cos(t)*d*1.35);c.lookAt(x,H*.42,z);c.fov=34;c.updateProjectionMatrix();};S.en[0].gt=99;if(window.XS[k])S.en[0].g_=window.XS[k];},k);await h.step(1.2);
+const sh=async()=>{const n='f'+F.length;await h.shot(n);F.push('l_'+n+'.jpg');};await sh();
+await h.ev(()=>{S.en[0].atk=-.5;});await h.step(.3);await sh();for(const a of[.45,1]){await h.ev(a=>{S.en[0].atk=a;},a);await h.step(a<1?.07:.10);await sh();}await h.ev(()=>{S.en[0].atk=0;});await h.step(.7);await h.ev(()=>{S.en[0].gt=-.01;});await h.step(.55);await sh();await h.step(1.2);await h.ev(()=>{S.en[0].gt=99;S.en[0].opT=1;});await h.step(.7);await sh();}
+execSync(`python3 -c "
+import cv2,numpy as np
+I=[cv2.imread(f) for f in '${F.join(',')}'.split(',')];cv2.imwrite('/tmp/lv.png',np.vstack([np.hstack(I[i:i+6]) for i in range(0,len(I),6)]))"`);}

@@ -1,0 +1,8 @@
+// 敵を大きく、三方向から見る: node look.mjs lv.mjs 名前,…（/tmp/o.bin があれば足して読む） → /tmp/lv.png
+import fs from'fs';import{execSync}from'child_process';const L=(process.argv[3]||'candle').split(','),A=(process.env.A||'0.62,-0.75,1.57').split(',').map(Number),W=+(process.env.W||430);for(const f of['/tmp/o'])if(fs.existsSync(f+'.bin'))execSync(`node lod.mjs ${f}.bin ${f}.lod.bin && python3 pack.py ${f}.pk ${f}.lod.bin`);export const bins=['assets/all.bin','assets/foes.bin'].concat(fs.existsSync('/tmp/o.pk')?['/tmp/o.pk']:[]),size=[W,W,1.5],foes=[L[0]];
+export default async h=>{const F=[];await h.ev(z=>{[window.ZZ,window.YY,window.EL]=z;},[+(process.env.Z||1),+(process.env.Y||0)||undefined,process.env.EL==null?undefined:+process.env.EL]);for(const k of L){await h.ev(k=>{S.mood(+(window.MD||0));S.vk=1;S.reset([k]);S.shade.visible=false;S.h.b.root.visible=false;S.lg.visible=false;S.gc=null;S.gw.visible=false;S.gt.visible=false;S.pins.forEach(q=>q.h.visible=false);},k);await h.step(.8);for(const a of A){await h.ev(a=>{S.camO=c=>{const e=S.en[0],g=e.b.root,r=g.position;const H=(window.HH||{})[e.k]||e.h*e.sc,d=Math.max(1.6,H)*1.42*(window.ZZ||1),t=g.rotation.y+a;c.clearViewOffset();c.position.set(r.x+Math.sin(t)*d*1.2,H*(window.YY||.55)+d*(window.EL??.62),r.z+Math.cos(t)*d*1.2);c.lookAt(r.x,H*(+(window.YY||.47)),r.z);c.fov=30;c.updateProjectionMatrix();};},a);await h.step(.04);const n='v'+F.length;await h.shot(n);F.push('l_'+n+'.jpg');}}
+execSync(`python3 -c "
+import cv2,numpy as np
+F='${F.join(',')}'.split(',');C=${A.length}*${process.env.C||1};I=[cv2.imread(f) for f in F]
+while len(I)%C: I.append(np.zeros_like(I[0]))
+cv2.imwrite('/tmp/lv.png',np.vstack([np.hstack(I[i:i+C]) for i in range(0,len(I),C)]))"`);}

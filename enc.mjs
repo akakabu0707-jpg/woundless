@@ -1,0 +1,8 @@
+// 組ごとの手ごわさ: 自動プレイの途中の手持ちで、同じ場面にいろいろな組を当てて、減った命を比べる
+// node enc.mjs 場所(0-2) a|b|e 旅の数 考える量 [深更]
+import fs from'fs';import*as E from'./engine.js';const[,,sg,kd,n,N,asc]=process.argv;let s=fs.readFileSync('bot.js','utf8').split('\n').filter(l=>!l.startsWith("if(process.argv[1]")&&!l.startsWith('console.log(pol')).join('\n').replaceAll('E.enter(','globalThis.ENT(').replace(/E\.newRun\(seed,[^)]*\)/,`E.newRun(seed,${+asc||0})`);const f=`_en${process.pid}.js`;fs.writeFileSync(f,s);
+const SN=[];globalThis.ENT=(G,ix)=>{const q=G.nd[ix];if(G.sg===+sg&&(q.t==='fight'||q.t==='elite')&&(kd==='e'?G.fr>=2:(kd==='a')===(G.fr<3)))SN.push(JSON.stringify(G));if(G.sg>+sg){G.hp=0;}return E.enter(G,ix);};
+const B=await import('./'+f);fs.unlinkSync(f);for(let i=0;SN.length<+n&&i<+n*4;i++){try{B.run(9000+i*13,'自',{},25);}catch(e){}}
+const src=fs.readFileSync('engine.js','utf8'),P=Function('return '+src.match(/const POOL=(\[[\s\S]*?\]\}\]);/)[1])()[+sg][kd];const R=[];
+for(const en of P){let L=0,D=0,T=0,m=0;for(const j of SN.slice(0,+n)){const G=JSON.parse(j);G.hp=G.mhp;G.s=(G.s+m*77)>>>0;const h=G.hp;G.nd=[{t:kd==='e'?'elite':'fight',en}];E.enter(G,0);let q=0;while(!G.over&&q++<200){const[a,tg]=B.plan(G,'自',+N);if(tg!=null)G.tg=tg;if(!a)E.endTurn(G);else if(a<0)E.release(G,-1-a);else E.use(G,a);}L+=G.over==='dead'?h:h-G.hp;D+=G.over==='dead'?1:0;T+=G.t+1;m++;}R.push([en.join('+'),(L/m).toFixed(1),(100*D/m).toFixed(0)+'%',(T/m).toFixed(1)]);}
+R.sort((a,b)=>b[1]-a[1]);console.log('場面',SN.length,'  減った命 / 倒れた / ターン');for(const r of R)console.log(r[1].padStart(6),r[2].padStart(5),r[3].padStart(5),' ',r[0]);
