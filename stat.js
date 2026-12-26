@@ -3,10 +3,12 @@
    e=敵ごと [会った,倒した,敗れた,受けた傷,受けた一撃] R=終わった旅 c=いまの旅 h=覚えた操作の回数 */
 import{IT,EN,alive,FL}from'./engine.js';
 export const SK='karakuri-st';let D=null,dt0=0,dirty=0;
-const nw=()=>({v:1,s:{},b:{},w:{},r:{},e:{},R:[],c:null,h:{}}),day=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate();};
+const nw=()=>({v:1,s:{},b:{},w:{},r:{},e:{},R:[],c:null,h:{},ky:[],ku:0}),day=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate();};
 export function load(){D=null;try{const j=JSON.parse(localStorage.getItem(SK));if(j&&j.v===1)D={...nw(),...j};}catch{}
   // この仕組みが無かった頃の旅は、回数と登りきった数だけ残っている
   if(!D){D=nw();try{const r=JSON.parse(localStorage.getItem('karakuri-rec'));if(r){D.s.run=Math.max(r.n||0,r.w||0);D.s.win=r.w||0;D.s.lose=Math.max(0,(r.n||0)-(r.w||0));}}catch{}}return D;}
+// 巻き鍵。手に入れた順に並ぶ。u=まだ受け取る所を見ていない
+export const addKey=q=>{get();const m=Math.max(0,...D.ky.map(x=>x.t));q.t=Math.max(q.t,m+1);q.u=1;D.ky.push(q);add('key');put();return q;},seen=q=>{delete q.u;put();};
 export const get=()=>D||load(),put=()=>{if(!D)return;dirty=0;try{localStorage.setItem(SK,JSON.stringify(D));}catch{}};
 const add=(k,n=1)=>{if(n)D.s[k]=(D.s[k]||0)+n;},best=(k,n,x)=>{if(n>0&&n>(D.b[k]?.[0]||0)){D.b[k]=x==null?[n]:[n,x];if(D.c)D.c.nw[k]=1;}},low=(k,n)=>{if(n>0&&(!D.b[k]||n<D.b[k][0])){D.b[k]=[n];if(D.c)D.c.nw[k]=1;}},at=(o,k,i,n=1,L=5)=>{const a=o[k]??=Array(L).fill(0);a[i]+=n;},mx=(o,k,i,n)=>{const a=o[k]??=Array(5).fill(0);if(n>a[i])a[i]=n;};
 // 覚えた操作。二度できたら、もう説明しない
@@ -15,7 +17,7 @@ const snap=G=>({au:G.au,hp:G.hp,mhp:G.mhp,bag:Object.fromEntries(G.bag.map(i=>[i
 export function begin(G){get();/* 一歩も登らずにやめた旅は、無かったことにする */if(D.c){if(D.c.fl||!D.c.last)end(D.c.last,'q');else{add('run',-1);D.c=null;}}add('run');D.c={t:Date.now(),tm:0,dm:0,tk:0,hit:0,td:0,us:0,fl:0,fdm:0,ftk:0,nw:{},...snap(G)};look(G);}
 // 旅の途中で開いた時。前の版で始めた旅は、そこから数える
 export function resume(G){get();if(!D.c){add('run');D.c={t:Date.now(),tm:0,dm:0,tk:0,hit:0,td:G.top||0,us:0,fl:1,part:1,fdm:0,ftk:0,nw:{},...snap(G)};look(G);}}
-const floor=G=>G.sg*FL+G.fr+1,look=G=>{D.c.last={sg:G.sg,fr:G.fr,vw:G.vw,asc:G.asc||0,kl:G.kills,tn:G.turns,bag:G.bag.map(i=>i.k+(i.lv?'+':'')),re:G.re.slice()};};
+const floor=G=>G.sg*FL+G.fr+1,look=G=>{D.c.last={sg:G.sg,fr:G.fr,vw:G.vw,asc:G.asc||0,kl:G.kills,tn:G.turns,bag:G.bag.map(i=>i.k+(i.lv?'+':'')),re:G.re.slice(),kq:G.kq?.t};};
 // 保存のたびに、前との差から拾う: ねじ・武器・遺物・命
 export function diff(G,inF){if(!D||!D.c||!G)return;const c=D.c,a=G.au-c.au;if(a>0)add('au',a);else if(a<0)add(inF?'lost':'pay',-a);best('au',G.au);
   if(!inF){const h=G.hp-c.hp-Math.max(0,G.mhp-c.mhp);if(h>0)add('heal',h);}
@@ -43,7 +45,7 @@ export function freed(G,ev,step,K){if(!D?.c)return;add('free');add('step',step);
 export function turned(G,ev,left,K){if(!D?.c)return;add('tn');add('step',left);read(G,ev,null,K);}
 export function won(G){if(!D?.c)return;add('fw');if(!D.c.ftk)add('clean');if(G.cur.t==='boss')low('boss',G.t+1);}
 export function end(L,r,k){const c=D?.c;if(!c||!L)return D&&(D.c=null);const w=r==='w';add(w?'win':r==='d'?'lose':'quit');if(w){D.s.now=(D.s.now||0)+1;best('row',D.s.now);best('asc',L.asc+1);if(!c.part)low('fast',Math.round(c.tm));for(const x of new Set(L.bag.map(x=>x.replace('+',''))))at(D.w,x,4);for(const x of L.re)at(D.r,x,1,1,2);}else D.s.now=0;if(k)at(D.e,k,2);best('long',Math.round(c.tm));
-  D.R.unshift({d:Date.now(),r,sg:L.sg,fr:L.fr,vw:L.vw,a:L.asc,tm:Math.round(c.tm),k,hit:c.hit,hk:c.hk,td:c.td,kl:L.kl,tn:L.tn,bag:L.bag,re:L.re});D.R.length=Math.min(D.R.length,60);const nw=c.nw;D.c=null;put();return nw;}
+  D.R.unshift({d:Date.now(),r,sg:L.sg,fr:L.fr,vw:L.vw,a:L.asc,tm:Math.round(c.tm),k,hit:c.hit,hk:c.hk,td:c.td,kl:L.kl,tn:L.tn,bag:L.bag,re:L.re,...(L.kq?{kq:L.kq}:{})});D.R.length=Math.min(D.R.length,60);const nw=c.nw;D.c=null;put();return nw;}
 // 遊んだ時間。触らずに二分たったら止める
 let act=0;export const touch=()=>{act=performance.now();};export function tick(d,run){if(!D||d>1||performance.now()-act>120000)return;D.s.tm=(D.s.tm||0)+d;if(run&&D.c)D.c.tm+=d;const t=day();if(D.s.ld!==t){D.s.ld=t;add('days');}dt0+=d;dirty=1;if(dt0>8){dt0=0;put();}}
 export const flush=()=>{if(dirty)put();};
