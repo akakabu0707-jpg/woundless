@@ -118,7 +118,7 @@ const keyM=k=>{if(MOD[k])return k;const[,a,t]=k.split(':'),B=MOD['kyb'+a],z=-.31
 const mdl=k=>k[2]===':'?keyM(k):WM[k]?WM[k][0]:MOD['r_'+k]?'r_'+k:MOD[k]?k:'sword';
 const HD=2.2,TILT=new Set(['nail','sword','knife','spear','great','chance','needle','blood','axe','hammer','fang','saber','exec','corro','kata','parry','lance','leech','detox','maul']),UPZ={lens:-.88,volley:.62,spin:.60,shadow:-.10,edge:-.07,blood:.10},BB={}; // UPZ: 歯車から生やす時、根元が真下に来るように起こす角度
 export class Scene{
-  constructor(cv){this.cv=cv;const r=this.r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,stencil:false,powerPreference:'high-performance'});r.toneMapping=T.NoToneMapping;r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=true;const s=this.s=new T.Scene();this.cam=new T.PerspectiveCamera(27,1,.5,60);this.t=0;this.tw=[];this.ws=[];this.speed=1;this.slow=1;this.shk=0;this.cz={x:0,y:0,z:0,k:0};this.fan=[];this.fl=[];this.free=[];this.sl=[];this.bits=[];this.hl={position:V(),intensity:0};
+  constructor(cv){this.cv=cv;const r=this.r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,stencil:false,powerPreference:'high-performance'});r.toneMapping=T.NoToneMapping;r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=true;const s=this.s=new T.Scene();this.cam=new T.PerspectiveCamera(27,1,.5,60);this.t=0;this.tw=[];this.ws=[];this.speed=1;this.slow=1;this.shk=0;this.cz={x:0,y:0,z:0,k:0};this.fan=[];this.fl=[];this.free=[];this.sl=[];this.bits=[];this.gu=[];this.hl={position:V(),intensity:0};
     // 影: 地面に落とした形だけを小さな絵に描き、地面がそれを一度だけ読む
     LT.en.value??=envTex();LT.nz.value??=noiseTex();this.post=new Post(r);this.tier=0;
     this.sT=new T.WebGLRenderTarget(640,640,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});LT.st.value=this.sT.texture;this.sM=new T.ShaderMaterial({side:2,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,vertexShader:`attribute vec4 position4;varying float h;void main(){vec4 w=modelMatrix*vec4(position4.xyz,1.);h=max(0.,w.y);vec2 p=w.xz-h*vec2(${(SD[0]/SD[1]).toFixed(4)},${(SD[2]/SD[1]).toFixed(4)});gl_Position=vec4((p-vec2(${SB[0].toFixed(2)},${SB[1].toFixed(2)}))/vec2(${SB[2].toFixed(2)},${SB[3].toFixed(2)}),0.,1.);}`,fragmentShader:'varying float h;void main(){gl_FragColor=vec4(1.,clamp(1.-h*.42,0.,1.),0.,1.);}'});this.sC=new T.OrthographicCamera(-1,1,1,-1,0,1);this.sC.layers.set(1);
@@ -298,9 +298,6 @@ export class Scene{
   slash(p,rot,sc,c){const m=new T.Mesh(slashGeo,slashMat());if(c)m.material.uniforms.c.value.setRGB(...c);m.position.copy(p);m.quaternion.copy(this.cam.quaternion);m.rotateZ(rot);m.scale.set(sc,sc*.8,sc);m.renderOrder=8;this.s.add(m);this.sl.push({m,t:0,d:.26});}
   camTo(k,x=0,y=0,d=.3,zz=0){const a={...this.cz};if(this.view)k*=2.1;return this.tween(d,t=>{this.cz.z=mix(a.z,zz,t);this.cz.k=mix(a.k,k,t);this.cz.x=mix(a.x,x,t);this.cz.y=mix(a.y,y,t);},E.out);}
   gone(w,d=.25){const a=w.s;this.tween(d,t=>{w.s=a*(1-t);}).then(()=>this.s.remove(w.o));this.free.push(w);}
-  /* 盾 */
-  hitShield(broke){const s=this.sh;if(!s)return;this.sfx(broke?'break':'block',this.sta(1,.8,0));s.kick=1;s.dmg+=.35;const p=V(this.h.x+.80,1.0,this.h.z+.25);this.sparks(p,this.fwd().add(V(0,.4,0)),broke?34:18,broke?8:6);this.hst=Math.max(this.hst||0,.03);if(broke){for(const q of Object.values(s.b.P)){const o=q;const wp=o.getWorldPosition(V()),wq=o.getWorldQuaternion(new T.Quaternion()),sc=.82;this.s.attach(o);this.bits.push({o,v:V(R(-.6,-2.4),R(3.2,1),R(1.6,-1)),w:V(R(9,-9),R(9,-9),R(9,-9)),t:1.3});}this.s.remove(s.b.root);this.sh=null;this.scrap(p,V(-.6,.2,.3),7);this.puff(p,5,.3,.25);this.shk=Math.max(this.shk,.10);}}
-  dropShield(){const s=this.sh;if(!s)return;this.sh=null;this.tween(.25,t=>s.b.root.scale.setScalar(.82*(1-t)+.001)).then(()=>this.s.remove(s.b.root));}
   /* 主人公: 腰を軸に、踏み込み・振りかぶり・投げ・受けを体じゅうで行う */
   act(k,d=.80){this.h.act={k,t:this.t,d};}
   heroTick(dt){const h=this.h,b=h.b,P=b.P;h.of=(h.of||0)+dt*(1-(h.vt??1));const t=this.t-h.of,th=tk(t*1.15),bt=h.bt=(h.bt||0)+((this.en.some(e=>e.alive&&!e.npc&&e.k!=='tokimori'&&(e.ar??1)>.3)?1:0)-(h.bt||0))*(1-Math.exp(-dt*3)),nb=1-bt,s=mix(Math.sin(t*1.05)*.8,Math.sin(t*1.45)*.55,bt),br=Math.sin(t*mix(1.7,2.15,bt)),nt=(th*1.15%1<.12?1:0)*bt,K=this.vk,a=h.act,p=a?(this.t-a.t)/a.d:1,UP=h.up||0,DN=h.dn=(h.dn||0)*Math.exp(-dt*6.5);let w=0,k=0,f=0;if(a&&p<1){w=ss(0,.18,p)*(1-ss(.24,.36,p));k=ss(.24,.38,p)*(1-ss(.52,1,p));f=ss(0,.2,p)*(1-ss(.65,1,p));}const is=n=>a&&p<1&&a.k===n?1:0,TH=is('throw'),SL=is('slam'),GU=is('guard'),FO_=is('focus'),aim=h.al=(h.al||0)+((this.aim?1:0)-(h.al||0))*(1-Math.exp(-dt*12)),H=h.hurt,sh=this.sh?1:0;h.gd=(h.gd||0)+(sh-(h.gd||0))*(1-Math.exp(-dt*9));const G=Math.max(h.gd*.55,GU*f);
@@ -323,7 +320,7 @@ export class Scene{
   unfloat(id){const x=this.fl.findIndex(f=>f.id===id);if(x<0)return;const w=this.fl.splice(x,1)[0];w.busy=0;this.toFan(w);}
   // 強敵はひと回り大きい
   elite(i){const e=this.en[i];if(!e)return;e.sc*=1.13;e.b.root.scale.setScalar(e.sc);}
-  reset(ks){this.setBm(0);for(const w of[...this.fan,...this.fl,...(this.of||[])])this.s.remove(w.o);this.of=null;this.fan=[];this.fl=[];this.h.hurt=0;this.aim=null;if(this.sh){this.s.remove(this.sh.b.root);this.sh=null;}for(const b of this.bits)this.s.remove(b.o);this.bits=[];this.edgeT=0;this.dk=0;this.webN=0;this.wkn=0;this.addFoes(ks);}
+  reset(ks){this.setBm(0);for(const w of[...this.fan,...this.fl,...(this.of||[])])this.s.remove(w.o);this.of=null;this.fan=[];this.fl=[];this.h.hurt=0;this.aim=null;for(const g of this.gu)this.s.remove(g.w.o);this.gu=[];this.sh=null;this.gb=0;for(const b of this.bits)this.s.remove(b.o);this.bits=[];this.edgeT=0;this.dk=0;this.webN=0;this.wkn=0;this.addFoes(ks);}
   addFloat(k,id){const w=this.weapon(k);w.id=id;this.fl.push(w);}
   kill(i){const e=this.en[i];e.alive=0;this.s.remove(e.b.root);}
   /* 毎コマ */
@@ -370,4 +367,4 @@ export class Scene{
 }
 lift(Scene,{V,PI,TAU,cl,mix,R,E,ss,mat,build,LT,rattle});
 sets(Scene,{V,TAU,LT,time,fireMat,cl,mix,R,E,ss,mat,build,MOD,rattle,mdl,WM});
-fly(Scene,{V,PI,TAU,cl,mix,R,E,ss,mat,build,WM,FLC,GRN,ADD,NRM,TILT,HD,rattle});
+fly(Scene,{V,PI,TAU,cl,mix,R,E,ss,mat,build,WM,FLC,GRN,ADD,NRM,TILT,HD,rattle,mdl});
