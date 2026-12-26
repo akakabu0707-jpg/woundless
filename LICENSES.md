@@ -33,6 +33,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - Freesound (https://freesound.org) の CC0 の録音（FSD50K 経由）
 - Fastmotion SFX の音（CC0 1.0）
 
+## 曲
+
+曲はこのゲームのために作ったもので、楽器の音には次の CC0 1.0 の録音を使っています。
+
+- VSCO 2: Community Edition（Versilian Studios / Sam Gossner、Ivy Audio / Simon Dalzell）https://github.com/sgossner/VSCO-2-CE
+- VCSL（Versilian Studios）https://github.com/sgossner/VCSL
+
+一曲の鐘の節は、中世の聖歌「怒りの日」から取りました。
+
 ## 題字
 
 Playfair Display SC（SIL Open Font License 1.1）の字の形をもとに描いた絵です。書体そのものは含みません。

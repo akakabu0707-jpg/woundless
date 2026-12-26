@@ -7,12 +7,15 @@ def put(name,ext,data):
 js=rd('o.js')
 F=dict(app=put('app','js',js),pack=put('pack','bin',gzip.compress(rd('assets/all.bin'),9,mtime=0)),foes=put('foes','bin',rd('assets/foes.bin')),snd=put('snd','bin',rd('assets/snd.mp3')),ico=put('icons','webp',rd('assets/icons.webp')))
 SZ={k:os.path.getsize('web/'+v) for k,v in F.items()}
+os.makedirs('web/m'); MD=json.load(open('music/music.json')); MF={}
+for k in MD: d_=rd(f'music/{k}.mp3'); MF[k]=f'm/{k}.{hashlib.sha256(d_).hexdigest()[:10]}.mp3'; open('web/'+MF[k],'wb').write(d_)
 p=rd('page.html','r'); a='<script>const PACK="/*PACK*/",FOES="/*FOES*/",SND="/*SND*/",SMAP=/*SMAP*/,ICO=/*ICL*/;</script><script>/*JS*/</script>'; assert a in p
 head='''<meta name="robots" content="noindex"><meta name="theme-color" content="#111014"><meta name="description" content="からくり人形が塔を登る、一人用のローグライク"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="WOUNDLESS">'''
 assert '<title>WOUNDLESS</title>' in p; p=p.replace('<title>WOUNDLESS</title>','<title>WOUNDLESS</title>'+head)
 assert 'url(/*ICONS*/)' in p; p=p.replace('url(/*ICONS*/)',f'url({F["ico"]})')
 ld='''<div id="ld0"><b>/*LOGO*/</b><i><u></u></i><span>部品を運んでいる</span></div><style>#ld0{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;background:#111014;color:#ebe2cd;transition:opacity .5s}#ld0 b{width:236px;margin-bottom:4px}#ld0 .o{animation:ldo 5s steps(30) infinite}@keyframes ldo{to{transform:rotate(360deg)}}#ld0 i{width:180px;height:3px;background:#2a2620;border-radius:2px;overflow:hidden}#ld0 u{display:block;height:100%;width:3%;background:#d0a55c;transition:width .25s}#ld0 span{font-size:12px;color:#aaa28f;text-align:center;line-height:1.8}#ld0 button{font-size:14px;padding:12px 22px;border:1px solid #a77d3f99;border-radius:4px}</style>
 <script>var PACK,FOES,SND,SMAP=/*SMAP*/,ICO=/*ICL*/;
+window.MUS={d:/*MD*/,f:/*MF*/,get:async function(k){var f=this.f[k],b=null,r=null;try{b=await caches.open('woundless');r=await b.match(f);}catch(e){}if(r)return r.arrayBuffer();r=await fetch(f);if(!r.ok)throw r.status;var a=await r.arrayBuffer();if(b)try{await b.put(f,new Response(a.slice(0),{headers:{'content-type':'audio/mpeg'}}));}catch(e){}return a;}};
 (async function(){var F=/*F*/,Z=/*Z*/,N='woundless',q=document.getElementById('ld0'),s=q.querySelector('span'),u=q.querySelector('u'),K=Object.keys(F),T=K.reduce(function(a,k){return a+Z[k];},0),got={},box=null,keep=true;
 try{box=await caches.open(N);}catch(e){}
 function bar(){var n=0;for(var k in got)n+=Math.min(got[k],Z[k]);u.style.width=3+94*n/T+'%';}
@@ -24,13 +27,15 @@ async function get(k,t){var f=F[k],r=null;try{r=box&&await box.match(f);}catch(e
 try{var R=await Promise.all(K.map(function(k){return get(k);})),D={};K.forEach(function(k,i){D[k]=R[i];});}
 catch(e){s.innerHTML='読み込めませんでした。電波のある所で、もう一度開いてください。';var b=document.createElement('button');b.textContent='もう一度';b.onclick=function(){location.reload();};q.append(b);return;}
 s.textContent='組み立てている';PACK=D.pack;FOES=D.foes;SND=D.snd;await new Promise(function(z){setTimeout(z,60);});
-var e=document.createElement('script'),l=URL.createObjectURL(new Blob([D.app],{type:'text/javascript'}));e.src=l;e.onload=function(){URL.revokeObjectURL(l);PACK=FOES=SND=null;D=R=null;u.style.width='100%';q.style.opacity=0;setTimeout(function(){q.remove();},500);};document.body.append(e);
+var e=document.createElement('script'),l=URL.createObjectURL(new Blob([D.app],{type:'text/javascript'}));e.src=l;e.onload=function(){URL.revokeObjectURL(l);PACK=FOES=SND=null;D=R=null;var go=function(){u.style.width='100%';q.style.opacity=0;setTimeout(function(){q.remove();},500);},m='2';try{m=localStorage.getItem('kaban-s')||'2';}catch(e){}if(m!=='2')go();else{u.style.width='100%';s.textContent='画面に触れると、始まります';q.style.cursor='pointer';q.addEventListener('click',go,{once:true});}};document.body.append(e);
 // 前の版の部品を片づけて、圏外でも開けるようにしておく
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 // ページそのものは、部品が全部そろってから手元に残す（途中で電波が切れても、前の版で開ける）
 var kept=false;if(box&&keep)try{for(var w=0;w<2&&!kept;w++){var h=w?await fetch('./',{cache:'no-cache'}):await box.match('__next');if(!h||!h.ok)continue;var x=await h.text();if(x.indexOf(F.app)>=0&&x.indexOf(F.foes)>=0){await box.put('./',new Response(x,{headers:{'content-type':'text/html; charset=utf-8'}}));kept=true;}}box.delete('__next');}catch(e){}
-if(kept)try{var L=K.map(function(k){return new URL(F[k],location.href).href;}),P=new URL('f/',location.href).href;(await box.keys()).forEach(function(r){if(r.url.indexOf(P)===0&&L.indexOf(r.url)<0)box.delete(r);});}catch(e){}})();</script>'''
-for k,v in(('/*LOGO*/',rd('assets/logo.svg','r').replace('lgo','lgl')),('/*SMAP*/',rd('assets/snd.json','r')),('/*ICL*/',rd('assets/icons.json','r')),('/*F*/',json.dumps(F)),('/*Z*/',json.dumps(SZ))): ld=ld.replace(k,v)
+if(kept)try{var L=K.map(function(k){return new URL(F[k],location.href).href;}),P=new URL('f/',location.href).href,PM=new URL('m/',location.href).href;for(var y in MUS.f)L.push(new URL(MUS.f[y],location.href).href);(await box.keys()).forEach(function(r){if((r.url.indexOf(P)===0||r.url.indexOf(PM)===0)&&L.indexOf(r.url)<0)box.delete(r);});}catch(e){}
+// 曲の残りを、遊んでいる裏で一つずつ手元へ（曲を切っている時は読まない）
+setTimeout(async function(){for(var k in MUS.f){try{if((localStorage.getItem('kaban-s')||'2')!=='2')return;if(!box||await box.match(MUS.f[k]))continue;await MUS.get(k);await new Promise(function(z){setTimeout(z,1500);});}catch(e){return;}}},9000);})();</script>'''
+for k,v in(('/*LOGO*/',rd('assets/logo.svg','r').replace('lgo','lgl')),('/*SMAP*/',rd('assets/snd.json','r')),('/*ICL*/',rd('assets/icons.json','r')),('/*MD*/',json.dumps(MD)),('/*MF*/',json.dumps(MF)),('/*F*/',json.dumps(F)),('/*Z*/',json.dumps(SZ))): ld=ld.replace(k,v)
 html=p.replace(a,ld); open('web/index.html','w').write(html); H=hashlib.sha256(html.encode()).hexdigest()[:10]
 # 開く時は、まず新しい版を見に行く。電波が弱い・ない時は、手元の版をすぐ開く
 open('web/sw.js','w').write('''// WOUNDLESS %s %s
@@ -83,6 +88,15 @@ open('web/LICENSES.md','w').write(f'''# 使っているもの
 - OpenGameArt (https://opengameart.org) の CC0 の録音
 - Freesound (https://freesound.org) の CC0 の録音（FSD50K 経由）
 - Fastmotion SFX の音（CC0 1.0）
+
+## 曲
+
+曲はこのゲームのために作ったもので、楽器の音には次の CC0 1.0 の録音を使っています。
+
+- VSCO 2: Community Edition（Versilian Studios / Sam Gossner、Ivy Audio / Simon Dalzell）https://github.com/sgossner/VSCO-2-CE
+- VCSL（Versilian Studios）https://github.com/sgossner/VCSL
+
+一曲の鐘の節は、中世の聖歌「怒りの日」から取りました。
 
 ## 題字
 

@@ -25,6 +25,7 @@ python3 web.py         # 遊ぶページ一式 → web/（main ブランチに�
 | `fly.js` | 武器の飛び方 |
 | `snd.js` `snd/` | 音の鳴らし方と、音の作り方（`python3 snd/mix.py`、scipy と ffmpeg が要る） |
 | `assets/*.lod.bin` | できあがった形のデータ |
+| `bgm.js` `music/` | どの場面でどの曲を鳴らすかと、できあがった曲 |
 | `logo.js` `logo.py` | 題字。`logo.py` を動かす時だけ、npm の `@fontsource/playfair-display-sc` 6.0.0 の `playfair-display-sc-latin-400-normal.woff2` を `assets/logo.woff2` として置く |
 | `icons.mjs` `icon.mjs` | 一覧の絵と、ホーム画面のアイコン |
 | `bot.js` `*.mjs` | 自動で遊んで確かめる道具（Playwright と Chrome が要る） |
