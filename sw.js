@@ -1,4 +1,4 @@
-// WOUNDLESS 1.16.1 7c7e4b5c77
+// WOUNDLESS 1.17 59f196064a
 const N='woundless',BASE=new URL('./',self.location).href,S=['manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(x=>new URL(x,BASE).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(N).then(c=>Promise.all(S.map(u=>fetch(u,{cache:'reload'}).then(r=>r.ok&&c.put(u,r)).catch(()=>{})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
