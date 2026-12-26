@@ -306,6 +306,16 @@ def silkamb(d=25.):
     for a,k,p,g,pn in((8.8,'rpg:creak3',-10,.030,.25),(17.0,'rpg:creak1',-9,.032,.75),(23.1,'rpg:creak2',-12,.030,.5)): L.append((lp(s(k,p,1),1700),a,g,pn))
     for q,a,g0,pn in L: a=max(0,int(a*SR)); k=max(0,min(len(q),n-a)); wet[a:a+k,0]+=q[:k]*g0*(1-pn); wet[a:a+k,1]+=q[:k]*g0*pn
     return closing(o,wet,ir,n,d,ex,.22,.024)
+def hallamb(d=25.):
+    """歯車の広間。広い硝子張りの間にこもる低い回転、綱と鉄骨のきしみ、遠い鎖。刻みは入れない（輪が進む時に gok を鳴らす）"""
+    ex=3.; n=int((d+ex)*SR); t=np.arange(n)/SR; ir=stone(3.2); r=np.random.default_rng(1130); bp=lambda lo,h_:(lambda x:x/x.std())(sosfilt(butter(2,[lo/(SR/2),h_/(SR/2)],'band',output='sos'),r.normal(0,1,n))); o=np.zeros((n,2))
+    sl=.78+.22*np.sin(6.2832*t/d*2+.9); w=.5+.5*np.sin(6.2832*t*(20/d))
+    for ch,pn in((0,1.),(1,.86)): o[:,ch]+=bp(46,120)*.026*sl+bp(130,330)*.0135*(.55+.45*w)*sl*pn+bp(380,900)*.0036*(.4+.6*np.sin(6.2832*t/d*3+1.7*ch)**2)
+    wet=np.zeros((n,2)); L=[]
+    for a,k,p,g,pn in((3.1,'rpg:creak1',-13,.036,.22),(9.7,'oga:chain-3',-11,.020,.80),(14.9,'rpg:creak3',-12,.032,.70),(21.4,'rpg:creak2',-14,.034,.35)): L.append((lp(s(k,p,1),1700),a,g,pn))
+    for a,f,g,pn in((6.2,86,.030,.7),(12.3,74,.034,.3),(18.6,92,.028,.55)): L.append((lp(ring(s('imp:Plate_heavy_001',-10,.8),modes('cast',f,1.7,.75,.6,seed=int(f)+900),1.),900),a,g,pn))
+    for q,a,g0,pn in L: a=max(0,int(a*SR)); k=max(0,min(len(q),n-a)); wet[a:a+k,0]+=q[:k]*g0*(1-pn); wet[a:a+k,1]+=q[:k]*g0*pn
+    return closing(o,wet,ir,n,d,ex,.22,.024)
 def scoreamb(d=26.):
     """譜の間。吹子がゆっくり息をする音、帯が送られて擦れる音、櫛の爪、遠い笛の息だけの低い音"""
     ex=3.; n=int((d+ex)*SR); t=np.arange(n)/SR; ir=stone(3.4); r=np.random.default_rng(1120); bp=lambda lo,h_,o_=2:(lambda x:x/x.std())(sosfilt(butter(o_,[lo/(SR/2),h_/(SR/2)],'band',output='sos'),r.normal(0,1,n))); o=np.zeros((n,2))
@@ -391,6 +401,8 @@ put('lamp',[mix((0,s('kit:mechanical/mechanical-switch-light',-6,.30)),(.03,lp(s
 # 卵にひびが入る音と、割れる音
 put('crk',[mix((0,s(f'fs:porcelain-{1+i}',2+i,.7,t1=.10)),(0,s('kit:foley/foley-glass-touch',-3+i,.25,t1=.08)),(.03,s('oga:wood_chop-2',10+i,.20,t1=.05))) for i in V(3)],-23,mx=.30,tail=.06)
 put('htc',[mix((0,s('fs:porcelain-5',-1,.9)),(.01,s('fs:porcelain-3',3,.6)),(0,thump(150,.05,.5,80)),(.05,s('fs:porcelain-2',6,.35)),(.13,s('fs:porcelain-4',8,.22)),(.02,ring(s('oga:hammer-5',-2,.25,t1=.02),modes('bell',392,1.8,.55,.7,seed=715),.30)))],-16,mx=1.7,tail=.4)
+# 広間の輪が、そろって歯一枚ぶん進む。重い鉄が遠くで噛み、すぐ後に止まる
+put('gok',[mix((0,s('kit:mechanical/mechanical-ratchet-heavy',-13+i*1.4,.34,t1=.07)),(0,ring(s('oga:hammer-2',-13+i,.5,t1=.05),modes('cast',(96,88)[i],.85,.70,.20,seed=760+i),.9)),(.30,ring(s('oga:hammer-4',-12+i,.32,t1=.04),modes('cast',(124,114)[i],.55,.68,.13,seed=764+i),.8)),(.30,s('kit:mechanical/mechanical-latch-heavy',-9+i,.20,t1=.06)),(0,thump((76,70)[i],.12,.5,42))) for i in(0,1)],-29,q='m',mx=1.2,tail=.4)
 if __name__=='__main__':
     gap=int(.06*SR); O=[np.zeros((int(.25*SR),2))]; O[0][int(.05*SR)]=.95; pos=len(O[0]); J={}
     def app(x):
@@ -402,7 +414,7 @@ if __name__=='__main__':
     Y=np.concatenate(O); os.makedirs('assets',exist_ok=True); w=wave.open('assets/snd.wav','wb'); w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR); w.writeframes((np.clip(Y+rng.uniform(-.5,.5,Y.shape)/32768,-1,1)*32767).astype('<i2').tobytes()); w.close()
     enc=lambda a,b,q=3:subprocess.run(['ffmpeg','-v','error','-y','-i',a,'-c:a','libmp3lame','-q:a',str(q),b]); enc('assets/snd.wav','assets/snd.mp3'); B=open('assets/snd.mp3','rb').read(); J['_cut']=len(B); J['_loop']={}
     # 環境音は場所ごとに別々に圧縮して後ろへつなぐ。端末では、いまいる場所の分だけを開く
-    for k,f in(('_ambF',furnace),('_amb',ambient),('_ambB',belfry),('_ambC',dialamb),('_ambM',millamb),('_ambT',tombamb),('_ambS',silkamb),('_ambR',scoreamb),('_ambA',astralamb),('_ambW',sailamb)):
+    for k,f in(('_ambF',furnace),('_amb',hallamb),('_ambB',belfry),('_ambC',dialamb),('_ambM',millamb),('_ambT',tombamb),('_ambS',silkamb),('_ambR',scoreamb),('_ambA',astralamb),('_ambW',sailamb)):
         y=f(); h=np.zeros((int(.25*SR),2)); h[int(.05*SR)]=.95; z=np.concatenate([h,y,y[:int(.1*SR)]]); w=wave.open(f'assets/{k}.wav','wb'); w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR); w.writeframes((np.clip(z,-1,1)*32767).astype('<i2').tobytes()); w.close(); enc(f'assets/{k}.wav','/tmp/_a.mp3',6); q=open('/tmp/_a.mp3','rb').read(); J['_loop'][k]=[len(B),len(q),round(len(y)/SR,4)]; B+=q
     open('assets/snd.mp3','wb').write(B); json.dump(J,open('assets/snd.json','w'),separators=(',',':')); print(len(C),'種',sum(map(len,C.values())),'本',round(len(Y)/SR,1),'秒',os.path.getsize('assets/snd.mp3')//1024,'KB')
     from an import m

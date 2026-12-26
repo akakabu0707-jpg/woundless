@@ -2,7 +2,7 @@
 import * as T from 'three';
 const far=o=>{o.traverse(q=>q.layers.set(2));return o;},
   // 階ごとの見え方。同じ場所でも、見える高さと左右が変わる。麓（-1）とボスの階（8）と最後の間は素のまま
-  VY=[.40,-.30,.52,-.14,.34,-.36,.20,.44,0],vary=(k,f)=>{const b=f<0||f>7||k===3;return{k,f,y:b||k===1?0:VY[f],m:b?1:f%2?1:-1};},
+  VY=[.40,-.30,.52,-.14,.34,-.36,.20,.44,0],vary=(k,f)=>{const b=f<0||f>7||k===3;return{k,f,y:b?0:VY[f],m:b?1:f%2?1:-1};},
   H=9.2,DK=['t_u','t_y','t_w','t_y','t_w','t_u','t_w','t_y','t_y','t_w'],sin=Math.sin;
 export{vary};
 export default function lift(Scene,{V,PI,TAU,cl,mix,R,E,ss,mat,build,LT,rattle}){const P=Scene.prototype;
