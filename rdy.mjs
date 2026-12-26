@@ -1,0 +1,5 @@
+// 次の場所を先に用意する仕事が、一コマに何ミリ秒かかるか
+import{chromium}from'/opt/npm-tools/node_modules/playwright/index.mjs';const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await(await b.newContext({viewport:{width:393,height:760},deviceScaleFactor:1})).newPage();p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,500)));const t0=Date.now();await p.goto('http://127.0.0.1:8154/');console.log('開くまで',Date.now()-t0);
+console.log(await p.evaluate(async()=>{window.__man=1;const S=__t.S,out=[];while(S.wq)S.render(false);for(const k of[2,8,9]){S.st[k].rd=0;S.ready(k);const L=S.rq.splice(0),r=[];for(const f of L){const t=performance.now(),x=f();if(typeof x==='function')x();r.push(+(performance.now()-t).toFixed(0));}out.push(k+(S.st[k].o?'':'?')+': '+r.join(' '));}return out.join('\n');}));
+console.log(await p.evaluate(()=>{const m=performance.memory;return m?Math.round(m.usedJSHeapSize/1e6)+'MB':'';}));await b.close();

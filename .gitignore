@@ -1,0 +1,11 @@
+node_modules/
+dist/
+pub/
+web/
+o.js
+assets/all.bin
+assets/foes.bin
+assets/*.wav
+__pycache__/
+*.log
+/*.png
