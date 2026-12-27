@@ -1,0 +1,15 @@
+// 時守の来る・去るの検査: node gfx2.mjs。降りる前に床に見えないか、去る途中で先へ進んでも残らないか、設定・タイトルへ抜けても残らないか
+import{chromium}from'/opt/npm-tools/node_modules/playwright/index.mjs';const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});let bad=0;const no=(c,t,x='')=>{if(!c)bad++;console.log(c?'○':'×',t,x);};
+for(const[w,h]of[[393,793],[360,640],[430,932]]){const p=await(await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:.5})).newPage();p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,600));});await p.goto('http://127.0.0.1:8154/');await p.waitForFunction(()=>window.__t?.S);await p.evaluate(()=>{window.__man=1;});console.log(w,h);
+const st=t=>p.evaluate(async t=>{for(let x=0;x<t-1e-6;x+=1/50){__step(1/50);await new Promise(r=>setTimeout(r,0));}},t),see=()=>p.evaluate(()=>{const S=__t.S,e=S.en[0];let k=0;S.s.traverse(()=>k++);return{n:S.en.map(e=>e.k).join(),y:e?.b.root.position.y,v:e?.b.root.visible,c:!!S.nch?.m.visible,M:__t.M,busy:__t.busy,k,x:!!S.s.children.find(o=>o===window.__npc)};});
+const put=async()=>{await p.evaluate(()=>{const E=__t.E,G=E.newRun(5,2);G.gift=null;G.q=[];G.nd=[{t:'fight',en:['umb','umb']},{t:'shop'},{t:'rest'}];localStorage.setItem('karakuri-2',JSON.stringify({G,M:'path'}));__t.cont();});await st(1);await p.evaluate(()=>{__t.S.reset(['tokimori']);window.__npc=__t.S.en[0].b.root;});await st(1.5);};
+const gear=async()=>{await p.evaluate(()=>document.querySelector('#gear').dispatchEvent(new PointerEvent('pointerdown',{pointerId:3,bubbles:true,clientX:innerWidth-60,clientY:innerHeight-70})));await st(.06);await p.evaluate(()=>dispatchEvent(new PointerEvent('pointerup',{pointerId:3,clientX:innerWidth-60,clientY:innerHeight-70})));};
+// 来る: 見えている間は、上から順に下りてくるだけ
+await p.evaluate(()=>{const E=__t.E,G=E.newRun(5,2);localStorage.setItem('karakuri-2',JSON.stringify({G,M:'gift'}));__t.cont();});let ys=[];for(let i=0;i<60;i++){const s=await see();if(s.v)ys.push(s.y);await st(.02);}no(ys.length>5&&ys[0]>5&&ys.every((y,i)=>!i||y<=ys[i-1]+.35),'上から降りてくるだけ',ys.slice(0,4).map(y=>y.toFixed(1)).join(' ')+' … '+ys.at(-1).toFixed(1));
+// 去る: ふつうに
+await put();const k0=(await see()).k;await p.evaluate(()=>{__t.S.leaveNpc();});await st(1.2);let s=await see();no(s.n==='tokimori'&&s.c&&s.y>.1,'鎖で吊られて上がる',s.y.toFixed(2));await st(1.4);s=await see();no(!s.n&&!s.c&&!s.x,'去った後は何も残らない');
+// 去る途中で、次の階へ
+for(const d of[.1,.5,1.0,1.6]){await put();await p.evaluate(()=>{__t.S.leaveNpc();});await st(d);await p.evaluate(()=>{document.querySelectorAll('#ui .gw')[0].dispatchEvent(new MouseEvent('click',{detail:0}));});await st(.1);await gear();await st(.4);const m=await see();for(let i=0;i<40&&(await see()).busy;i++)await st(.25);s=await see();no(s.M==='fight'&&s.n==='umb,umb'&&!s.c&&!s.x&&!s.busy,`${d}秒で先へ進む`,s.n);}
+// 去る途中で、タイトルへ
+await put();await p.evaluate(()=>{__t.S.leaveNpc();});await st(.8);await p.evaluate(()=>{__t.S.reset([]);});await st(.3);s=await see();no(!s.n&&!s.c&&!s.x,'途中で場面が変わっても残らない');await p.close();}
+await b.close();console.log(bad?'問題 '+bad:'問題 0');
