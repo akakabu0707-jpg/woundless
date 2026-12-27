@@ -1,0 +1,7 @@
+// 深更の段ごとの登りきる割合を、人の腕前に合わせて測る: node skl.mjs 段 旅の数 上乗せ 考える量 [鍵 none|good|top] [種]
+// 自動の遊び手は人より弱いので、与える傷と受ける傷に「上乗せ」（%）を付けて腕の差を埋める
+import fs from'fs';import*as E from'./engine.js';import{K,cast,eff}from'./keys.js';const[,,asc,n,h,N,key='none',sd='0']=process.argv;let s=fs.readFileSync('bot.js','utf8').split('\n').filter(l=>!l.startsWith("if(process.argv[1]")&&!l.startsWith('console.log(pol')).join('\n').replace(/E\.newRun\(seed,[^)]*\)/,'globalThis.NR(seed)');const f=`_sk${process.pid}.js`;fs.writeFileSync(f,s);
+const val=q=>q.f.reduce((a,[k,g])=>a+[1,2.2,4,8][K[k].c]*(1+g/K[k].v.length),0),bestOf=m=>{let b=null;for(let i=0;i<m;i++){const q=cast('kb',Math.max(1,+asc));if(!b||val(q)>val(b))b=q;}return b;};
+const base=[['hf',+h*.6],['pc',+h*.5],['df',+h*.4]];globalThis.NR=seed=>E.newRun(seed,+asc,null)&&(()=>{const G=E.newRun(seed,Math.max(0,+asc),null);G.ky=[...(G.ky||[]),...base,...(key==='good'?eff(bestOf(4)):key==='top'?eff(bestOf(30)):[])];return G;})();
+const B=await import('./'+f);fs.unlinkSync(f);let w=0,s1=0,s2=0,hp=0;const d={};for(let i=0;i<+n;i++){const r=B.run(+sd+i*13,'自',{},+N),G=r.G;w+=r.win?1:0;if(r.win)hp+=G.hp/G.mhp;else{const k=(G.sg+1)+'-'+(G.cur?.t==='boss'?'ボス'+(G.two?'2':''):G.cur?.t==='elite'?'強敵':'敵');d[k]=(d[k]||0)+1;}s1+=G.sg>0||r.win?1:0;s2+=G.sg>1||r.win?1:0;}
+console.log(`深更${asc} 上乗せ${h} 鍵${key} 登りきった ${Math.round(w/n*100)}%  1突破${Math.round(s1/n*100)} 2突破${Math.round(s2/n*100)} 勝った時の残り命${w?Math.round(hp/w*100):0}%  倒れた所 ${Object.entries(d).sort((a,b)=>b[1]-a[1]).map(x=>x.join(':')).join(' ')}`);
