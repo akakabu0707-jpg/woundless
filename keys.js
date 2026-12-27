@@ -28,7 +28,7 @@ const free=(f,c)=>Object.keys(K).filter(k=>K[k].c===c&&!f.some(x=>x[0]===k)&&!(k
 export const roll=(far,asc,r=Math.random)=>make(pickW([1,2,3,4],odds(far,asc),r),asc,r);
 /* 炉。いらない鍵を溶かすと地金に戻り、地金で新しい鍵を造る。歯を一つだけ、別の効果に付け直すことも、強さだけを磨き直すこともできる
    鍵は CAP 本まで。良い鋳型で PITY 本続けて外れたら、次は必ず当たる */
-export const CAP=6,CO={ka:40,kb:100,sw:30,wh:15},PITY=20;
+export const CAP=6,CO={ka:100,kb:300,sw:30,wh:15},PITY=20;
 const NK={ka:[62,38,0,0],kb:[0,52,37,11]};
 export const rare=q=>q.f.some(x=>K[x[0]].c===3),cast=(k,asc,miss=0,r=Math.random)=>make(pickW([1,2,3,4],NK[k],r),asc,r,k==='kb'&&miss>=PITY-1),
   worth=q=>[8,20,45,90][q.f.length-1]+q.f.reduce((s,x)=>s+[0,0,12,60][K[x[0]].c],0),
