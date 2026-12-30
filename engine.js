@@ -169,7 +169,34 @@ export const cost=i=>Math.max(0,IT[i.k].c-(i.lv&&IT[i.k].uc?1:0)-(i.d1||0)-(i.cd
 // 深更: 0=標準。1以上は、下の決まりが上から順に重なっていく
 export const ASC=['','時守が待つ。敵が強まり、ラスボスが変わる。','強敵の命と傷が増える。','ふつうの敵の傷が増える。','ボスを倒したあと、命があまり戻らない。','がらくたを2つ持って始まる。','得るねじが、3割減る。','ふつうの敵の命が増える。','ボスの命と傷が増える。','休憩で戻る命が減る。','最後のボスが、2体続く。'];
 const as=(G,n)=>(G.asc||0)>=n;
-export function newRun(seed,asc=0,ky=null){const G={s:seed>>>0,id:0,sg:0,fr:0,hp:70,mhp:70,au:60,re:[],bag:[],q:[],evs:[],rmn:0,ls:0,kills:0,turns:0,top:0,most:0,cap:3,asc};for(const[k,n]of[['sword',5],['shield',4],['hook',1]])for(let i=0;i<n;i++)G.bag.push({id:++G.id,k,lv:0});if(asc>=5)for(let i=0;i<2;i++)G.bag.push({id:++G.id,k:'junk',lv:0});if(asc&&ky){G.ky=ky;const h=kv(G,'hp')-(kv(G,'x1')?20:0)-(kv(G,'x2')?30:0);G.mhp+=h;G.hp+=h;G.au+=kv(G,'au');G.cap+=kv(G,'cap');}G.nd=nodes(G);if(asc&&ky){const S='巻き鍵',n=k=>kv(G,k);if(n('x3'))junk(G,3);for(let i=0;i<n('br');i++)ask(G,S,relicQ(G,3,true));for(let i=0;i<n('rx')+2*n('x3');i++)ask(G,S,relicQ(G));for(let i=0;i<n('wx');i++)ask(G,S,{t:'pick',o:offer(G,2)});for(let i=0;i<n('up');i++)ask(G,S,{t:'up'});for(let i=0;i<n('rm');i++)ask(G,S,{t:'rm'});}if(asc)G.gift=gifts(G);return G;}
+/* 極夜: 深更Ⅹの先。Ⅹまでの決まりがすべて続き、段が上がるほど敵が強まる。段に終わりは無い
+   場所が変わるたびに「夜」を3つの中から選ぶ。選んだ決まりは旅の終わりまで続く。G.lw=選んだ夜 */
+export const NIGHT={
+  thin:{n:'痩せる夜',d:'命の上限が15減る。',go(G){G.mhp-=15;G.hp=Math.min(G.hp,G.mhp);}},
+  late:{n:'寝過ごす夜',d:'戦いの最初のターン、巻きが1少ない。'},
+  shield:{n:'盾の薄い夜',d:'武器で得る防御が1減る。'},
+  count:{n:'数える夜',d:'1ターンに使える武器は6つまで。'},
+  load:{n:'荷の重い夜',d:'戦いの始めに、がらくたが1つ混ざる。'},
+  dear:{n:'高くつく夜',d:'店の値が5割上がる。'},
+  few:{n:'選べない夜',d:'受け取る武器と遺物を、1つ少ない中から選ぶ。'},
+  haste:{n:'急かす夜',d:'5ターン目から、敵の力が毎ターン2増える。'},
+  mend:{n:'塞がる夜',d:'敵の命が、毎ターン3%戻る。'},
+  grip:{n:'手放せない夜',d:'ターンの終わりに、残した武器1つにつき命を1失う。'},
+  blood:{n:'血の濃い夜',d:'敵の与える傷が1割増える。'},
+  dry:{n:'渇いた夜',d:'命の戻る量が半分になる。'},
+  crown:{n:'王の夜',d:'強敵とボスの命が15%増える。'},
+  numb:{n:'かじかむ夜',d:'毎ターン引く武器が1つ減る。'},
+  blind:{n:'灯のない夜',d:'敵の次の手は、傷を与えるまで見えない。'},
+  same:{n:'繰り返せない夜',d:'同じ武器は、1ターンに2つまで。'},
+  ward:{n:'すり抜ける夜',d:'敵は、戦いで最初に受ける一撃をかわす。'}};
+export const nt=G=>Math.max(0,(G.asc||0)-10),lw=(G,k)=>G.lw&&G.lw.includes(k)?1:0,
+  // 段 n で、敵の命と傷が何割増えるか。場所 s に着いた時に選ぶ夜の数
+  ntHp=n=>n*.03,ntAt=n=>n*.02,ntN=(n,s)=>n<1?0:1+(n>=[7,3,5][s]?1:0)+(n>=[15,11,13][s]?1:0);
+const dusk=G=>{for(let q=ntN(nt(G),G.sg);q>0;q--)G.q.push({t:'night',o:[]});nightO(G);},
+  // 並ぶ三つは、順番が回ってきた時に決める（選んだばかりの夜が、また並ばないように）
+  nightO=G=>{const z=G.q.find(q=>q.t==='night'&&!q.o.length);if(z)z.o=shuf(G,Object.keys(NIGHT).filter(k=>!lw(G,k))).slice(0,3);};
+export function fall(G,k){(G.lw??=[]).push(k);NIGHT[k].go?.(G);nightO(G);}
+export function newRun(seed,asc=0,ky=null){const G={s:seed>>>0,id:0,sg:0,fr:0,hp:70,mhp:70,au:60,re:[],bag:[],q:[],evs:[],rmn:0,ls:0,kills:0,turns:0,top:0,most:0,cap:3,asc};for(const[k,n]of[['sword',5],['shield',4],['hook',1]])for(let i=0;i<n;i++)G.bag.push({id:++G.id,k,lv:0});if(asc>=5)for(let i=0;i<2;i++)G.bag.push({id:++G.id,k:'junk',lv:0});if(asc&&ky){G.ky=ky;const h=kv(G,'hp')-(kv(G,'x1')?20:0)-(kv(G,'x2')?30:0);G.mhp+=h;G.hp+=h;G.au+=kv(G,'au');G.cap+=kv(G,'cap');}G.nd=nodes(G);if(asc&&ky){const S='巻き鍵',n=k=>kv(G,k);if(n('x3'))junk(G,3);for(let i=0;i<n('br');i++)ask(G,S,relicQ(G,3,true));for(let i=0;i<n('rx')+2*n('x3');i++)ask(G,S,relicQ(G));for(let i=0;i<n('wx');i++)ask(G,S,{t:'pick',o:offer(G,2)});for(let i=0;i<n('up');i++)ask(G,S,{t:'up'});for(let i=0;i<n('rm');i++)ask(G,S,{t:'rm'});}if(asc)G.gift=gifts(G);dusk(G);return G;}
 // 時守がくれる物。g=0 武器 / 1 体と持ち物 / 2 代償のある大きな品。毎回、それぞれから一つずつ並ぶ
 const swap=(G,n,o)=>{const L=shuf(G,G.bag.filter(i=>i.k==='sword'||!o&&i.k==='shield')).slice(0,n);G.bag=G.bag.map(i=>L.includes(i)?{...offer(G,0,1)[0]}:i);},GS='時守の餞別',rare=G=>ask(G,GS,{t:'pick',o:offer(G,2)});
 export const GIFT={
@@ -205,32 +232,32 @@ const ZZ={k:'zz'},STL={k:'-'},POP={k:'p'};export const intent=e=>e.z>0?ZZ:EN[e.k
 // 攻撃してくる手か: a=ふつう q=使った品の数 y=受けた一撃を写す x=爆ぜる t=ねじを盗む
 export const isA=a=>'aqyxtukidl'.includes(a.k);
 // 次の手が隠れているか / 息が抜けるまでの傷 / 丸まって増える防御 / 使うたびに回る敵の、その次の手
-export const dark=e=>!!EN[e.k].dark&&!e.hit&&e.hp>0,gaspT=e=>Math.max(1,Math.round(e.mhp*EN[e.k].gasp)),curlN=e=>Math.round(EN[e.k].curl*(e.am||1)),after=e=>({...e,i:e.i+1});
+export const dark=e=>!!(EN[e.k].dark||e.nd)&&!e.hit&&e.hp>0,gaspT=e=>Math.max(1,Math.round(e.mhp*EN[e.k].gasp)),curlN=e=>Math.round(EN[e.k].curl*(e.am||1)),after=e=>({...e,i:e.i+1});
 // 打つ回数（首の数だけ打つ敵がいる）
 export const inc=G=>alive(G).reduce((s,e)=>{const a=intent(e);return s+(isA(a)?power(G,e)*nh(e,a):0);},0)+(G.bm||[]).reduce((s,b)=>s+(b.t<=1?b.n:0),0),pcd=G=>alive(G).reduce((s,e)=>{const a=intent(e);return s+(a.pc?power(G,e)*nh(e,a):0);},0);
 export const nh=(e,a=intent(e))=>a.hd?e.hd||1:(a.h||1)+(EN[e.k].wind?Math.min(EN[e.k].wind,e.i):0);
 export const power=(G,e)=>{const a=intent(e);let n=(a.k==='q'?a.a*(e.am||1)*G.used:a.k==='y'?Math.max(a.lo*(e.am||1),Math.min(a.hi*(e.am||1),G.tm||0)):a.k==='i'?Math.min(a.hi*(e.am||1),(e.ec||0)*.5):a.a*(e.am||1)*(e.ph&&EN[e.k].mi?1.25:1))+(a.k==='i'&&!e.ec?0:e.st)+(e.sw||0)+(a.k==='i'?0:Math.floor(G.t/7)*3);{const d=EN[e.k];if(d.rank)n+=d.rank*(e.am||1)*(G.en.filter(x=>x.hp>0&&EN[x.k].rank).length-1);if(d.bare&&G.b<=0)n*=2;}if(e.sw<0)n=Math.max(2,n);if(e.wk>0)n*=.7;return Math.max(0,Math.round(n));};
 // nd={t:'fight'|'elite'|'boss',en:[...]}
 export function startFight(G,nd=G.cur){const s=G.sg,u=G.fr/(FL-1),lp=a=>a[s][0]+(a[s][1]-a[s][0])*u,bs=nd.t==='boss',el=nd.t==='elite';let hm=bs?D.boss[s][0]*(as(G,8)?1.22:1):lp(D.hp)*(el?D.el[0]*(as(G,2)?1.12:1):as(G,7)?1.2:1),am=(bs?D.boss[s][1]*(as(G,8)?1.17:1):lp(D.at)*(el?D.el[1]*(as(G,2)?1.10:1):as(G,3)?1.10:1));
-  if(as(G,1)&&!(bs&&s===2)){hm*=1.07;am*=1.065;}hm*=1-kv(G,'hf')/100;G.en=nd.en.map((k,i)=>{const hp=Math.round(EN[k].hp*hm);return{k,id:i,hp,mhp:hp,am,b:0,p:0,st:0,vu:0,wk:0,i:bs||EN[k].seq?0:Math.floor(rnd(G)*EN[k].ac.length),tr:el&&i===0?trOf(nd):0,dg:EN[k].dodge?1:0,sl:0,ph:0,z:EN[k].sleep||0,hd:EN[k].heads||0};});for(const x of G.en){if(x.z)x.b=Math.round(8*am);if(has(G,'invneedle'))x.st+=1;if(has(G,'horn'))x.vu+=2+(has(G,'veil')?1:0);if(has(G,'mien'))x.wk+=1+(has(G,'veil')?1:0);if(kv(G,'v0'))x.vu+=vx(G,kv(G,'v0'));if(kv(G,'w0'))x.wk+=vx(G,kv(G,'w0'));}if(G.half>0&&!bs){G.half--;for(const x of G.en)x.hp=Math.ceil(x.hp/4);}G.am=am;G.hm=hm;
-  Object.assign(G,{over:null,us:0,uk:[],dw:0,b:0,cx:(has(G,'peg')?1:0)+(has(G,'cage')?2:0),nx:0,zr:kv(G,'dc'),lfd:0,st:(has(G,'edge')?2:0)+kv(G,'st')+(has(G,'ledger')?Math.floor(G.kills/12):0),wk:0,bu:0,bm:[],ec:0,cb:0,cz:0,am1:0,cm:0,t:0,tg:0,fl:[],hand:[],dc:[],ex:0,dx:kv(G,'b'),web:0,ti:0,ab:0,at:0,dk:shuf(G,[...G.bag.map(i=>({...i,...(has(G,'pulley')&&IT[i.k].c>=3?{cd:1}:{})})),...(has(G,'sack')?[0,0,0].map(()=>({id:++G.id,k:'junk',lv:0})):[])])});if(has(G,'pins'))for(const x of G.en)x.p=3+(has(G,'vial')?1:0);if(kv(G,'p0'))for(const x of G.en)x.p+=px(G,kv(G,'p0'));
-  G.nx=(has(G,'clap')&&nd.t!=='fight'?2:0)+(has(G,'amber')?3:0)+(has(G,'torch')?2:0)+(has(G,'ironpot')&&G.rsd?2:0)+kv(G,'e1');G.rsd=0;G.big=nd.t!=='fight'?1:0;if(bs&&has(G,'redstring'))heal(G,12);if(has(G,'ironden')){const n=1+Math.floor(rnd(G)*3);if(rnd(G)<.5)G.st+=n;else G.dx+=n;}startTurn(G,[]);if(has(G,'bolts'))gput(G,8,'r:bolts');if(kv(G,'b0'))gput(G,kv(G,'b0'),'k:');}
+  if(as(G,1)&&!(bs&&s===2)){hm*=1.07;am*=1.065;}hm*=1+ntHp(nt(G));am*=1+ntAt(nt(G));if((bs||el)&&lw(G,'crown'))hm*=1.15;if(lw(G,'blood'))am*=1.1;hm*=1-kv(G,'hf')/100;G.en=nd.en.map((k,i)=>{const hp=Math.round(EN[k].hp*hm);return{k,id:i,hp,mhp:hp,am,b:0,p:0,st:0,vu:0,wk:0,i:bs||EN[k].seq?0:Math.floor(rnd(G)*EN[k].ac.length),tr:el&&i===0?trOf(nd):0,dg:EN[k].dodge||lw(G,'ward')?1:0,sl:0,ph:0,z:EN[k].sleep||0,hd:EN[k].heads||0,...(lw(G,'blind')?{nd:1}:{})};});for(const x of G.en){if(x.z)x.b=Math.round(8*am);if(has(G,'invneedle'))x.st+=1;if(has(G,'horn'))x.vu+=2+(has(G,'veil')?1:0);if(has(G,'mien'))x.wk+=1+(has(G,'veil')?1:0);if(kv(G,'v0'))x.vu+=vx(G,kv(G,'v0'));if(kv(G,'w0'))x.wk+=vx(G,kv(G,'w0'));}if(G.half>0&&!bs){G.half--;for(const x of G.en)x.hp=Math.ceil(x.hp/4);}G.am=am;G.hm=hm;
+  Object.assign(G,{over:null,us:0,uk:[],dw:0,b:0,cx:(has(G,'peg')?1:0)+(has(G,'cage')?2:0),nx:0,zr:kv(G,'dc'),lfd:0,st:(has(G,'edge')?2:0)+kv(G,'st')+(has(G,'ledger')?Math.floor(G.kills/12):0),wk:0,bu:0,bm:[],ec:0,cb:0,cz:0,am1:0,cm:0,t:0,tg:0,fl:[],hand:[],dc:[],ex:0,dx:kv(G,'b'),web:0,ti:0,ab:0,at:0,dk:shuf(G,[...G.bag.map(i=>({...i,...(has(G,'pulley')&&IT[i.k].c>=3?{cd:1}:{})})),...(has(G,'sack')?[0,0,0].map(()=>({id:++G.id,k:'junk',lv:0})):[]),...(lw(G,'load')?[{id:++G.id,k:'junk',lv:0}]:[])])});if(has(G,'pins'))for(const x of G.en)x.p=3+(has(G,'vial')?1:0);if(kv(G,'p0'))for(const x of G.en)x.p+=px(G,kv(G,'p0'));
+  G.nx=(has(G,'clap')&&nd.t!=='fight'?2:0)+(has(G,'amber')?3:0)+(has(G,'torch')?2:0)+(has(G,'ironpot')&&G.rsd?2:0)+kv(G,'e1')-lw(G,'late');G.rsd=0;G.big=nd.t!=='fight'?1:0;if(bs&&has(G,'redstring'))heal(G,12);if(has(G,'ironden')){const n=1+Math.floor(rnd(G)*3);if(rnd(G)<.5)G.st+=n;else G.dx+=n;}startTurn(G,[]);if(has(G,'bolts'))gput(G,8,'r:bolts');if(kv(G,'b0'))gput(G,kv(G,'b0'),'k:');}
 function draw(G,n,ev){for(;n>0&&G.hand.length<10;n--){if(!G.dk.length){if(!G.dc.length)return;G.dk=shuf(G,G.dc);G.dc=[];if(has(G,'sundial')&&G.e!=null)G.e++;}const i=G.dk.pop();G.hand.push(i);ev.push({t:'draw',id:i.id});}}
 const addKnife=(G,n,ev)=>{for(;n>0&&G.hand.length<10;n--){const i={id:++G.id,k:'knife',lv:0};G.hand.push(i);ev.push({t:'draw',id:i.id});}};
 const fl=(G,k)=>G.fl.filter(f=>f.k===k).reduce((s,f)=>s+f.v,0);
 const bonus=['heart','crown','handless','kiln','invneedle','velvet','fusedlock'];
 // 命が戻る
-export const healX=(G,n)=>Math.ceil(n*(has(G,'gourd')?1.5:1)),heal=(G,n)=>{const m=Math.min(G.mhp-G.hp,healX(G,n));G.hp+=Math.max(0,m);return m;};
-function startTurn(G,ev){if(has(G,'pact')&&G.t&&G.hp>1){G.hp--;ev.push({t:'php',hp:G.hp,n:1});}G.b=G.t&&fl(G,'gate')?G.b:G.t?Math.floor(G.b*Math.max(has(G,'moss')?.5:0,kv(G,'gt')/100)):0;G.e=Math.max(1,4+(has(G,'pain')&&G.hp*2<=G.mhp?1:0)+(G.nx||0)+bonus.filter(k=>has(G,k)).length+(has(G,'collar')&&G.big?1:0)+fl(G,'gearb')+(G.t===2&&has(G,'watch')?2:0)+(G.t===2?kv(G,'e3'):0)+kv(G,'e')+kv(G,'x2'));G.nx=0;G.lfd=0;G.ka=0;G.sf=0;for(const x of G.en){x.hit=0;x.ec=0;x.mk=0;if(EN[x.k].plates)x.pl=EN[x.k].plates;}G.tm=0;G.tst=0;G.th=0;G.fa=0;for(const x of G.en)if(EN[x.k].dodge)x.dg=1;G.used=0;G.sp=0;G.gd=0;G.sh=fl(G,'shadow')+kv(G,'tw');G.td=0;const f=fl(G,'forge');if(f){G.st+=f;ev.push({t:'st',n:G.st});}if(G.t)for(const q of G.fl)q.age++;draw(G,Math.max(2,6+fl(G,'lantern')+(has(G,'sack')?2:0)+(has(G,'idol')?1:0)+(!G.t&&has(G,'wick')?2:0)+kv(G,'d')+(G.t?0:kv(G,'t1'))-Math.floor((G.web||0)/3)-(G.dw||0)),ev);G.dw=0;G.uk=[];if(has(G,'sheath'))addKnife(G,1,ev);if(has(G,'mercury')&&G.t)for(const x of alive(G))hurt(G,x,3,ev,'f:none');
+export const healX=(G,n)=>Math.ceil(n*(has(G,'gourd')?1.5:1)*(lw(G,'dry')?.5:1)),heal=(G,n)=>{const m=Math.min(G.mhp-G.hp,healX(G,n));G.hp+=Math.max(0,m);return m;};
+function startTurn(G,ev){if(has(G,'pact')&&G.t&&G.hp>1){G.hp--;ev.push({t:'php',hp:G.hp,n:1});}G.b=G.t&&fl(G,'gate')?G.b:G.t?Math.floor(G.b*Math.max(has(G,'moss')?.5:0,kv(G,'gt')/100)):0;G.e=Math.max(1,4+(has(G,'pain')&&G.hp*2<=G.mhp?1:0)+(G.nx||0)+bonus.filter(k=>has(G,k)).length+(has(G,'collar')&&G.big?1:0)+fl(G,'gearb')+(G.t===2&&has(G,'watch')?2:0)+(G.t===2?kv(G,'e3'):0)+kv(G,'e')+kv(G,'x2'));G.nx=0;G.lfd=0;G.ka=0;G.sf=0;for(const x of G.en){x.hit=0;x.ec=0;x.mk=0;if(EN[x.k].plates)x.pl=EN[x.k].plates;}G.tm=0;G.tst=0;G.th=0;G.fa=0;for(const x of G.en)if(EN[x.k].dodge)x.dg=1;G.used=0;G.sp=0;G.gd=0;G.sh=fl(G,'shadow')+kv(G,'tw');G.td=0;const f=fl(G,'forge');if(f){G.st+=f;ev.push({t:'st',n:G.st});}if(G.t)for(const q of G.fl)q.age++;draw(G,Math.max(2,6+fl(G,'lantern')+(has(G,'sack')?2:0)+(has(G,'idol')?1:0)+(!G.t&&has(G,'wick')?2:0)+kv(G,'d')+(G.t?0:kv(G,'t1'))-Math.floor((G.web||0)/3)-(G.dw||0)-lw(G,'numb')),ev);G.dw=0;G.uk=[];if(has(G,'sheath'))addKnife(G,1,ev);if(has(G,'mercury')&&G.t)for(const x of alive(G))hurt(G,x,3,ev,'f:none');
   const free=()=>G.hand.filter(i=>!i.tie&&!i.ck&&i.k!=='junk');for(const i of G.hand)i.tie=i.ck=0;for(;G.ti>0;G.ti--){const L=free();if(L.length)pick(G,L).tie=1;}if(alive(G).some(x=>EN[x.k].chess)){const L=free();if(L.length)pick(G,L).ck=1;}}
 // 空いた場所に、新しい敵を立たせる
-function spawn(G,k,ev,at=-1,hp=0){let i=at>=0?at:G.en.findIndex(x=>x.hp<=0&&!EN[x.k].tw);if(i<0){if(G.en.length>2)return;i=G.en.length;}const h=hp||Math.round(EN[k].hp*G.hm);G.en[i]={k,id:i,hp:h,mhp:h,am:G.am,b:0,p:0,st:0,vu:0,wk:0,i:0,tr:0,dg:0,sl:0,ph:0,z:0,hd:0};ev.push({t:'spawn',e:i,k});}
+function spawn(G,k,ev,at=-1,hp=0){let i=at>=0?at:G.en.findIndex(x=>x.hp<=0&&!EN[x.k].tw);if(i<0){if(G.en.length>2)return;i=G.en.length;}const h=hp||Math.round(EN[k].hp*G.hm);G.en[i]={k,id:i,hp:h,mhp:h,am:G.am,b:0,p:0,st:0,vu:0,wk:0,i:0,tr:0,dg:lw(G,'ward')?1:0,sl:0,ph:0,z:0,hd:0,...(lw(G,'blind')?{nd:1}:{})};ev.push({t:'spawn',e:i,k});}
 // 敵の体の側で変わる分（防御の手前まで）
 export function soft(G,e,n,src,w){const d=EN[e.k];if(!src&&(d.beat||d.groove)&&(G.us||w)){const c=G.us;if(d.beat&&(G.used-(c?1:0))%2)n=Math.ceil(n/2);if(d.groove&&(c?c.r:(G.uk||[]).includes(w)))n=Math.ceil(n/2);}if(e.cl)n=Math.min(n,1);if(d.half&&G.en.some(x=>x.hp>0&&x.k==='pup'))n=Math.ceil(n/2);if(d.shell)n=Math.ceil(n*(isA(intent(e))?1.5:.5));if(e.pl>0&&n>0)n=Math.max(1,Math.round(n/2));if(d.armor&&!e.ph&&src!=='鎖')n=Math.max(n>0?1:0,n-Math.round(d.armor*(e.am||1)));return n;}
 // 与える錆・隙・怯みの、実際の数
 export const px=(G,n)=>n+(has(G,'vial')?1:0),pw=(G,n)=>px(G,n)+kv(G,'ps'),vx=(G,n)=>n+(has(G,'veil')?1:0);
 // 武器で得る防御の、実際の数
-export const gd=(G,i)=>{const b=val(i,'b');return b?b+(G.dx||0)+(i.k==='shield'?kv(G,'sd'):0):0;};
+export const gd=(G,i)=>{const b=val(i,'b');return b?Math.max(1,b+(G.dx||0)+(i.k==='shield'?kv(G,'sd'):0)-lw(G,'shield')):0;};
 // 武器の数字の、実際の値。e=狙っている敵（戦いの外では無し）
 export function fin(G,i,k,e){const d=IT[i.k],v=val(i,k);if(k==='a')return e?soft(G,e,atk(G,i,e),undefined,i.k):atk(G,i,null);if(k==='b')return gd(G,i);if(!v)return v;if(k==='p'||k==='v'&&d.x==='nail')return pw(G,v);if(k==='v'&&(d.fl==='mist'||d.fl==='drip'))return px(G,v);if(k==='vu'||k==='wk')return vx(G,v);return v;}
 // 戦いの外で見る時: ずっと効く物だけを足した値になる
@@ -272,7 +299,7 @@ export const capOf=G=>G.cap+(G.cx||0);
 // 起動鍵: 仕掛けの働きを、その場で一度
 function crank(G,ev){for(const f of G.fl.slice()){const L=alive(G);if(!L.length)return;const k=f.k,v=f.v;if(k==='lantern'||k==='bell')draw(G,v,ev);else if(k==='dance'||k==='mirror')hurt(G,pick(G,L),v*(k==='dance'?3:1),ev,'f:'+k);else if(k==='stone')guard(G,v,ev,'stone');else if(k==='mist')for(const e of L)pois(G,e,v,ev);else if(k==='forge'){G.st+=v;ev.push({t:'st',n:G.st});}else if(k==='shadow')G.sh+=1;else if(k==='hone')addKnife(G,1,ev);else if(k==='gate')guard(G,4,ev,'gate');else if(k==='basin')for(const e of L)pois(G,e,1,ev);else if(k==='mill'||k==='turret'||k==='trap'||k==='post')hurt(G,pick(G,L),v,ev,'f:'+k);else if(k==='grindw'){G.st+=v;ev.push({t:'st',n:G.st});}else if(k==='drip')for(const e of L)pois(G,e,v,ev);else if(k==='keep'||k==='gearb')G.e+=1;else if(k==='incense')for(const e of L){e.wk+=1;ev.push({t:'tag',e:e.id,s:'怯み'});}}}
 const mkOf=(G,k)=>{for(const x of G.en)if(EN[x.k].mi)x.mk=k;};
-export const can=(G,i)=>!G.over&&!i.tie&&!(G.used>=7&&has(G,'velvet'))&&cost(i)<=G.e&&!(IT[i.k].x==='xc'&&G.e<1)&&!((IT[i.k].x==='reel'||IT[i.k].x==='clone')&&!G.fl.length);
+export const can=(G,i)=>!G.over&&!i.tie&&!(G.used>=7&&has(G,'velvet'))&&!(G.used>=6&&lw(G,'count'))&&!(lw(G,'same')&&(G.uk||[]).filter(k=>k===i.k).length>1)&&cost(i)<=G.e&&!(IT[i.k].x==='xc'&&G.e<1)&&!((IT[i.k].x==='reel'||IT[i.k].x==='clone')&&!G.fl.length);
 export const hits=(G,i)=>IT[i.k].x==='spin'?G.used+1:IT[i.k].x==='rain'?Math.max(1,Math.floor((target(G)?.p||0)/2)):IT[i.k].x==='gong'?Math.max(1,G.gd):IT[i.k].x==='xc'?Math.max(1,G.e):IT[i.k].n2||1;
 // 仕掛けを置く。あふれたら、いちばん古い物が外れる
 function setFl(G,i,ev){const d=IT[i.k];if(G.fl.length>=capOf(G)){const o=G.fl.shift();if(o.k==='shadow')G.sh=Math.max(0,G.sh-1);G.dc.push({id:o.id,k:o.c,lv:o.lv});ev.push({t:'off',id:o.id,k:o.c});if(has(G,'oilpaper'))guard(G,7,ev,'r:oilpaper');}if(has(G,'seedoil')&&!G.sf){G.sf=1;G.e++;}G.fl.push({k:d.fl,v:val(i,'v'),g:d.g,c:i.k,lv:i.lv,id:i.id,age:0});if(has(G,'nest'))guard(G,4,ev,'r:nest');if(kv(G,'dv'))guard(G,kv(G,'dv'),ev,'k:');if(d.fl==='shadow')G.sh+=1;}
@@ -305,7 +332,7 @@ export function endTurn(G){const ev=[{t:'foe'}];G.turns++;const win=()=>{if(aliv
   guard(G,fl(G,'stone'),ev,'stone');const m=fl(G,'mist');if(m)for(const e of alive(G))pois(G,e,m,ev);for(const f of G.fl.slice())if(f.k==='turret'&&alive(G).length)hurt(G,pick(G,alive(G)),f.v,ev,'f:turret');const ic=fl(G,'incense');if(ic)for(const e of alive(G)){e.wk+=ic;ev.push({t:'tag',e:e.id,s:'怯み'});}
   if(G.hand.some(i=>i.ck)){const c=alive(G).find(x=>EN[x.k].chess);if(c){c.st+=2;ev.push({t:'tag',e:c.id,s:'力+2'});}}
   if(has(G,'compass')&&G.used<=3)G.nx=(G.nx||0)+1;if(fl(G,'keep'))G.nx=(G.nx||0)+G.e;else G.nx=(G.nx||0)+Math.min((has(G,'gyro')?1:0)+kv(G,'nx'),G.e);if(has(G,'calendar')&&G.t===4)for(const e of alive(G))hurt(G,e,40,ev,'f:none');
-  for(const i of G.hand)i.d1=i.tie=i.ck=0;{let K=[];if(has(G,'frost'))K=G.hand.filter(i=>i.k!=='junk');else if(has(G,'rosin')&&G.hand.length){const L=G.hand.filter(i=>i.k!=='junk');if(L.length)K=[L.reduce((a,b)=>IT[b.k].c>IT[a.k].c?b:a)];}G.dc.push(...G.hand.filter(i=>!K.includes(i)));G.hand=K;}G.fo=1;if(G.bu>0){const n=G.bu--;G.hp=Math.max(0,G.hp-n);ev.push({t:'php',hp:G.hp,n,bu:1});if(G.hp<=0){if(has(G,'spare')&&!G.sv){G.sv=1;G.hp=20;}else if(kv(G,'sv')&&!G.ks){G.ks=1;G.hp=kv(G,'sv');}else{G.over='dead';ev.push({t:'dead'});return ev;}}}
+  for(const i of G.hand)i.d1=i.tie=i.ck=0;const left=lw(G,'grip')*G.hand.length;{let K=[];if(has(G,'frost'))K=G.hand.filter(i=>i.k!=='junk');else if(has(G,'rosin')&&G.hand.length){const L=G.hand.filter(i=>i.k!=='junk');if(L.length)K=[L.reduce((a,b)=>IT[b.k].c>IT[a.k].c?b:a)];}G.dc.push(...G.hand.filter(i=>!K.includes(i)));G.hand=K;}G.fo=1;const lose=(n,o)=>{G.hp=Math.max(0,G.hp-n);ev.push({t:'php',hp:G.hp,n,bu:1,...o});if(G.hp<=0){if(has(G,'spare')&&!G.sv){G.sv=1;G.hp=20;}else if(kv(G,'sv')&&!G.ks){G.ks=1;G.hp=kv(G,'sv');}else{G.over='dead';ev.push({t:'dead'});}}return G.over;};if(left&&lose(left,{gr:1}))return ev;if(G.bu>0&&lose(G.bu--))return ev;
   for(const b of G.bm.slice()){if(--b.t>0)continue;G.bm.splice(G.bm.indexOf(b),1);hitMe(G,b.n,{t:'bomb',e:b.e},ev);if(G.over)return ev;}if(G.wk>0)G.wk--;
   for(const e of G.en)if(e.hp>0&&e.p){const n=e.p;if(!fl(G,'basin'))e.p--;hurt(G,e,n,ev,'錆',1);}
   if(win())return ev;
@@ -322,6 +349,7 @@ export function endTurn(G){const ev=[{t:'foe'}];G.turns++;const win=()=>{if(aliv
     if(e.tr==='str'&&G.t%2===1)e.st+=1;if(e.tr==='grd')e.b+=5+G.sg*2;e.i++;if(e.vu>0)e.vu--;if(e.wk>0)e.wk--;if(G.over)return ev;}
   if(win())return ev;
   for(const e of G.en){if(e.ht)e.ht=Math.max(0,e.ht-3);if(slumped(G,e)){if(e.rv>0)e.rv--;else{e.hp=Math.round(e.mhp*.8);e.i=0;ev.push({t:'wake',e:e.id});}}}
+  if(lw(G,'mend'))for(const x of alive(G)){const n=Math.min(x.mhp-x.hp,Math.round(x.mhp*.03));if(n>0){x.hp+=n;ev.push({t:'heal',by:x.id,e:x.id,n,hp:x.hp,ng:1});}}if(lw(G,'haste')&&G.t>=3)alive(G).forEach((x,j)=>{x.st+=2;ev.push({t:'tag',e:x.id,s:'力+2',by:x.id,q:j>0});});
   G.fo=0;G.t++;ev.push({t:'turn'});startTurn(G,ev);if(!alive(G).length&&!G.over){G.over='win';ev.push({t:'win'});}return ev;}
 /* ---- 道のり ---- */
 const same=(a,b)=>a.slice().sort().join()===b.slice().sort().join();
@@ -341,18 +369,18 @@ const ask=(G,src,q)=>{if(q)G.q.push({...q,src});},relicQ=(G,n=3,bs=false)=>{cons
 // 最後のボスを倒した時。もう一体いるなら、続けて戦う
 export const more=G=>as(G,10)&&!G.two;
 export function second(G){G.two=1;G.over=null;heal(G,(G.mhp-G.hp)*0.2);const k=G.cur.en[0];G.bn=[pick(G,FIN.filter(x=>x!==k))];G.cur=null;G.nd=[{t:'boss',en:G.bn.slice()}];}
-export function next(G){const p=placeOf(G);if(has(G,'bank'))G.au+=9;if(kv(G,'fl'))G.au+=kv(G,'fl');if(G.skp&&G.fr<FL-3)G.fr++;G.skp=0;if(++G.fr>=FL){G.fr=0;G.sg++;G.bn=null;G.ls=0;G.trk=[];}G.cur=null;G.nd=nodes(G);return placeOf(G)!==p;}
+export function next(G){const p=placeOf(G);if(has(G,'bank'))G.au+=9;if(kv(G,'fl'))G.au+=kv(G,'fl');if(G.skp&&G.fr<FL-3)G.fr++;G.skp=0;if(++G.fr>=FL){G.fr=0;G.sg++;G.bn=null;G.ls=0;G.trk=[];if(G.sg<3)dusk(G);}G.cur=null;G.nd=nodes(G);return placeOf(G)!==p;}
 export const RW=[[.70,.27],[.52,.38],[.40,.44]];
 // up: 0=ふつう 1=強敵 2=ボス
-export function offer(G,up=0,n=3){const o=[],w=RW[Math.min(2,G.sg+(up?1:0))];while(o.length<n){const x=rnd(G),r0=up===2?(x<.6?2:3):x<w[0]?1:x<w[0]+w[1]?2:3,r=r0<3&&kv(G,'rr')&&rnd(G)<kv(G,'rr')/100?r0+1:r0,L=Object.keys(IT).filter(k=>IT[k].r===r&&!o.some(z=>z.k===k));if(!L.length)continue;o.push({id:++G.id,k:pick(G,L),lv:up===2||rnd(G)<.05+G.sg*.10+(has(G,'clover')?.25:0)+kv(G,'cl')/100?1:0});}return o;}
-export function offerRe(G,n=3,bs=false){const a=Object.keys(RE).filter(k=>!has(G,k)&&(bs?RE[k].r===2:!RE[k].r)),o=[];while(o.length<n&&a.length)o.push(a.splice(Math.floor(rnd(G)*a.length),1)[0]);return o;}
+export function offer(G,up=0,n=3){if(lw(G,'few')&&n>2&&n<5)n--;const o=[],w=RW[Math.min(2,G.sg+(up?1:0))];while(o.length<n){const x=rnd(G),r0=up===2?(x<.6?2:3):x<w[0]?1:x<w[0]+w[1]?2:3,r=r0<3&&kv(G,'rr')&&rnd(G)<kv(G,'rr')/100?r0+1:r0,L=Object.keys(IT).filter(k=>IT[k].r===r&&!o.some(z=>z.k===k));if(!L.length)continue;o.push({id:++G.id,k:pick(G,L),lv:up===2||rnd(G)<.05+G.sg*.10+(has(G,'clover')?.25:0)+kv(G,'cl')/100?1:0});}return o;}
+export function offerRe(G,n=3,bs=false){if(lw(G,'few')&&n>2)n--;const a=Object.keys(RE).filter(k=>!has(G,k)&&(bs?RE[k].r===2:!RE[k].r)),o=[];while(o.length<n&&a.length)o.push(a.splice(Math.floor(rnd(G)*a.length),1)[0]);return o;}
 /* 店 */
-const PR=[0,48,74,120],off=G=>(has(G,'coin')?.8:1)*(1-kv(G,'sh')/100),jit=(G,v)=>Math.round(v*(.92+rnd(G)*.16)*off(G));
+const PR=[0,48,74,120],off=G=>(has(G,'coin')?.8:1)*(1-kv(G,'sh')/100)*(lw(G,'dear')?1.5:1),jit=(G,v)=>Math.round(v*(.92+rnd(G)*.16)*off(G));
 export function stock(G){const w=offer(G,0,5).map(i=>({i,p:jit(G,PR[IT[i.k].r]+(i.lv?14:0))}));return{w,r:offerRe(G,2).map(k=>({k,p:jit(G,142)})),rm:has(G,'stamp')?30:Math.round((45+15*G.rmn)*off(G)),up:Math.round(45*off(G))};}
 // 最初の店だけ半額
 const stock1=G=>{const s=stock(G);if(G.hs){G.hs=0;for(const x of[...s.w,...s.r])x.p=Math.ceil(x.p/2);s.rm=Math.ceil(s.rm/2);s.up=Math.ceil(s.up/2);}return s;};
 export function buy(G,kind,ix){const L=G.shop[kind],x=L[ix];if(!x||x.p>G.au)return false;G.au-=x.p;L.splice(ix,1);if(kind==='w')G.bag.push(x.i);else gain(G,x.k);return true;}
-export const healN=G=>has(G,'heart')?0:Math.min(G.mhp-G.hp,Math.ceil((Math.ceil(G.mhp*(as(G,9)?0.15:.3))+(has(G,'cup')?12:0)+kv(G,'rs'))*(has(G,'gourd')?1.5:1)));
+export const healN=G=>has(G,'heart')?0:Math.min(G.mhp-G.hp,Math.ceil((Math.ceil(G.mhp*(as(G,9)?0.15:.3))+(has(G,'cup')?12:0)+kv(G,'rs'))*(has(G,'gourd')?1.5:1)*(lw(G,'dry')?.5:1)));
 // 休憩を終えた時
 export function rested(G){G.rsd=1;if(has(G,'pillow'))ask(G,'古い枕',{t:'pick',o:offer(G)});}
 // 武器の報酬をスキップした時

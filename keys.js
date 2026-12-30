@@ -19,7 +19,7 @@ export const K={
 const CW=[66,27,6.3,.7],GR=.40,
   // 効果の数の割合 [1,2,3,4]。ふもとのボスまで / 二つ目のボスまで / 登りきった
   NW=[[72,23.5,4.2,.3],[60,31,8,1],[46,38,13.5,2.5]];
-export const odds=(far,asc)=>{const w=NW[far].slice(),u=(asc-1)/9;w[1]*=1+u*.35;w[2]*=1+u*1.1;w[3]*=1+u*1.8;const s=w.reduce((a,b)=>a+b);return w.map(x=>x/s);};
+export const odds=(far,asc)=>{const w=NW[far].slice(),u=Math.min(1.6,(asc-1)/9);w[1]*=1+u*.35;w[2]*=1+u*1.1;w[3]*=1+u*1.8;const s=w.reduce((a,b)=>a+b);return w.map(x=>x/s);};
 const pickW=(L,w,r)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let i=0;i<L.length;i++)if((x-=w[i])<0)return L[i];return L[L.length-1];};
 // far=どこまで登ったか（0 一つ目のボスを倒した 1 二つ目 2 登りきった）
 const free=(f,c)=>Object.keys(K).filter(k=>K[k].c===c&&!f.some(x=>x[0]===k)&&!(k[0]==='x'&&f.some(x=>x[0][0]==='x'))),lv=(v,r)=>pickW(v.map((_,i)=>i),v.map((_,i)=>GR**i),r),

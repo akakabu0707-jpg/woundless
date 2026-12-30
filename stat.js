@@ -29,7 +29,7 @@ const snap=G=>({au:G.au,hp:G.hp,mhp:G.mhp,bag:Object.fromEntries(G.bag.map(i=>[i
 export function begin(G){get();/* 一歩も登らずにやめた旅は、無かったことにする */if(D.c){if(D.c.fl||!D.c.last)end(D.c.last,'q');else{add('run',-1);D.c=null;}}add('run');D.c={t:Date.now(),tm:0,dm:0,tk:0,hit:0,td:0,us:0,fl:0,fdm:0,ftk:0,nw:{},gw:[],...snap(G)};look(G);}
 // 旅の途中で開いた時。前の版で始めた旅は、そこから数える
 export function resume(G){get();if(!D.c){add('run');D.c={t:Date.now(),tm:0,dm:0,tk:0,hit:0,td:G.top||0,us:0,fl:1,part:1,fdm:0,ftk:0,nw:{},gw:[],...snap(G)};look(G);}}
-const floor=G=>G.sg*FL+G.fr+1,look=G=>{D.c.last={sg:G.sg,fr:G.fr,vw:G.vw,asc:G.asc||0,kl:G.kills,tn:G.turns,bag:G.bag.map(i=>i.k+(i.lv?'+':'')),re:G.re.slice(),kq:G.kq&&{f:G.kq.f,b:G.kq.b}};};
+const floor=G=>G.sg*FL+G.fr+1,look=G=>{D.c.last={sg:G.sg,fr:G.fr,vw:G.vw,asc:G.asc||0,kl:G.kills,tn:G.turns,bag:G.bag.map(i=>i.k+(i.lv?'+':'')),re:G.re.slice(),lw:G.lw?.slice(),kq:G.kq&&{f:G.kq.f,b:G.kq.b}};};
 // 保存のたびに、前との差から拾う: ねじ・武器・遺物・命
 export function diff(G,inF){if(!D||!D.c||!G)return;const c=D.c,a=G.au-c.au;if(a>0)add('au',a);else if(a<0)add(inF?'lost':'pay',-a);best('au',G.au);
   if(!inF){const h=G.hp-c.hp-Math.max(0,G.mhp-c.mhp);if(h>0)add('heal',h);}
@@ -57,7 +57,7 @@ export function freed(G,ev,step,K){if(!D?.c)return;add('free');add('step',step);
 export function turned(G,ev,left,K){if(!D?.c)return;add('tn');add('step',left);read(G,ev,null,K);}
 export function won(G){if(!D?.c)return;add('fw');if(!D.c.ftk)add('clean');if(G.cur.t==='boss'){low('boss',G.t+1);if(G.hp<=10)mark('kin');}if(G.cur.t==='elite'&&!D.c.ftk)mark('helm');if(D.c.fk?.some(k=>D.e[k]?.[2]>1))mark('hood');wchk();}
 export function end(L,r,k){const c=D?.c;if(!c||!L)return D&&(D.c=null);const w=r==='w';add(w?'win':r==='d'?'lose':'quit');if(w){D.s.now=(D.s.now||0)+1;best('row',D.s.now);best('asc',L.asc+1);if(!c.part){low('fast',Math.round(c.tm));if(!c.rs)mark('lantern');}for(const x of new Set(L.bag.map(x=>x.replace('+',''))))at(D.w,x,4);for(const x of L.re)at(D.r,x,1,1,2);}else D.s.now=0;if(k)at(D.e,k,2);best('long',Math.round(c.tm));
-  D.R.unshift({d:Date.now(),r,sg:L.sg,fr:L.fr,vw:L.vw,a:L.asc,tm:Math.round(c.tm),k,hit:c.hit,hk:c.hk,td:c.td,kl:L.kl,tn:L.tn,bag:L.bag,re:L.re,...(L.kq?{kq:L.kq}:{})});D.R.length=Math.min(D.R.length,60);wchk();const nw=c.nw;nw.w=c.gw;D.c=null;put();return nw;}
+  D.R.unshift({d:Date.now(),r,sg:L.sg,fr:L.fr,vw:L.vw,a:L.asc,tm:Math.round(c.tm),k,hit:c.hit,hk:c.hk,td:c.td,kl:L.kl,tn:L.tn,bag:L.bag,re:L.re,...(L.lw?{lw:L.lw}:{}),...(L.kq?{kq:L.kq}:{})});D.R.length=Math.min(D.R.length,60);wchk();const nw=c.nw;nw.w=c.gw;D.c=null;put();return nw;}
 // 遊んだ時間。触らずに二分たったら止める
 let act=0;export const touch=()=>{act=performance.now();};export function tick(d,run){if(!D||d>1||performance.now()-act>120000)return;D.s.tm=(D.s.tm||0)+d;if(run&&D.c)D.c.tm+=d;const t=day();if(D.s.ld!==t){D.s.ld=t;add('days');}dt0+=d;dirty=1;if(dt0>8){dt0=0;put();}}
 export const flush=()=>{if(dirty)put();};
